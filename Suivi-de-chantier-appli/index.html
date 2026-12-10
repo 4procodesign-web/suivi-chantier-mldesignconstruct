@@ -102,10 +102,10 @@ main{padding:8px 16px calc(env(safe-area-inset-bottom) + 80px)}
 </style></head><body>
 <p id="st" class="st" hidden></p>
 <div id="app"><p class="empty" id="boot">Chargement…</p></div>
-<script>setTimeout(function(){var b=document.getElementById("boot");if(b)b.textContent="L’appli ne démarre pas : mettez Safari à jour (Réglages › Général › Mise à jour) ou réessayez en rechargeant la page.";},6000)</script>
+<script>setTimeout(function(){var b=document.getElementById("boot");if(b&&!window.__errs.length){b.style.cssText="font-size:15px;text-align:left;padding:20px;white-space:pre-wrap";b.textContent="L’appli ne démarre pas (aucune erreur détectée). Envoyez une capture :\n\n"+navigator.userAgent;}},8000)</script>
 <div id="sheet" hidden></div>
 <div id="lb" hidden data-a="lbx"><img id="lbi" alt="Photo du chantier en grand"></div>
-<script>window.onerror=function(m,u,l,c){var b=document.getElementById("boot")||document.getElementById("app");if(b)b.textContent="Erreur au démarrage : "+m+" (ligne "+l+":"+c+"). Envoyez une capture de ce message.";};</script>
+<script>window.__errs=[];function __show(t){window.__errs.push(t);var b=document.getElementById("errbox");if(!b){b=document.createElement("pre");b.id="errbox";(document.body||document.documentElement).appendChild(b);}if(b){b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;margin:0;background:#fff;color:#b91c1c;font-size:14px;padding:16px 16px 40px;white-space:pre-wrap;border-top:3px solid #b91c1c;max-height:60vh;overflow:auto";b.textContent="Erreur au démarrage (envoyez une capture) :\n\n"+window.__errs.join("\n")+"\n\n"+navigator.userAgent;}}window.onerror=function(m,u,l,c,e){__show(m+" (ligne "+l+":"+c+")");};window.addEventListener("unhandledrejection",function(ev){__show("Promesse : "+(ev.reason&&ev.reason.message||ev.reason));});</script>
 <script>var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;

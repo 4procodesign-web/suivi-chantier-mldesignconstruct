@@ -66,6 +66,9 @@ main{padding:8px 16px calc(env(safe-area-inset-bottom) + 80px)}
 .pw{position:relative}.pw .x{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:50%;width:26px;height:26px}
 .x{border:0;background:none;color:var(--mute);font-size:20px;width:36px;height:36px;padding:0;flex:none}
 .call{color:var(--acc);text-decoration:none;font-size:15px;font-weight:600;padding:8px 0;white-space:nowrap}
+.acts{display:flex;flex-direction:column;align-items:flex-end}.acts .call{padding:4px 0}
+.x.conf{width:auto;padding:0 8px;font-size:14px;font-weight:600;color:var(--bad)}
+.rappel{border-left:3px solid var(--bad)}.rappel .btn{min-height:36px;padding:0 12px;font-size:15px;flex:none}
 .addres input{flex:1;border:0;background:none;font-size:17px;padding:6px 0}
 #lb{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:center}
 #lb img{max-width:100%;max-height:100%;object-fit:contain}
@@ -125,148 +128,8 @@ var __spreadValues = (a, b) => {
   return a;
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-{
-  let openDB2 = function() {
-    return new Promise((res, rej) => {
-      let r;
-      try {
-        r = indexedDB.open("suivi-chantier", 1);
-      } catch (e) {
-        return rej(e);
-      }
-      r.onupgradeneeded = () => {
-        const d = r.result;
-        COLS.forEach((c) => {
-          if (!d.objectStoreNames.contains(c)) d.createObjectStore(c, { keyPath: "id" });
-        });
-        if (!d.objectStoreNames.contains("photos")) d.createObjectStore("photos");
-      };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-      r.onblocked = () => rej(new Error("blocked"));
-    });
-  }, run2 = function(store, mode_, fn) {
-    return new Promise((res, rej) => {
-      const t = idb.transaction(store, mode_), s = t.objectStore(store);
-      const q = fn(s);
-      t.oncomplete = () => res(q && "result" in q ? q.result : void 0);
-      t.onerror = () => rej(t.error);
-      t.onabort = () => rej(t.error);
-    });
-  }, hydrate2 = function() {
-    document.querySelectorAll("img[data-ph]:not([src])").forEach(async (im) => {
-      const u = await purl(im.dataset.ph);
-      if (u) im.src = u;
-    });
-  }, render2 = function() {
-    const app = $("app");
-    if (S.view === "detail" && !cur()) S.view = "list";
-    if (S.view === "list") {
-      if (shown !== "list") {
-        app.innerHTML = '<header class="top"><div class="bar"><button class="ico gear" data-a="set" aria-label="Réglages et sauvegarde">⚙︎</button><img class="logo" src="logo.png" alt="ML Design &amp; Construct"><button class="ico" data-a="newC" aria-label="Nouveau chantier">+</button></div><div class="marque">ML DESIGN &amp; CONSTRUCT</div><h1>Chantiers</h1><input id="q" class="search" type="search" placeholder="Rechercher un chantier" value="'.concat(esc(S.q), '" autocomplete="off"></header><main id="lst"></main>');
-        shown = "list";
-      }
-      $("lst").innerHTML = tip2() + listItems2();
-    } else {
-      app.innerHTML = detail2();
-      shown = "detail";
-    }
-    hydrate2();
-  }, tip2 = function() {
-    if (standalone() || ls.get("tipOff")) return "";
-    return '<div class="tip"><div class="grow"><b>Installer sur l’écran d’accueil</b><br>Dans Safari, touchez <b>Partager</b> (carré avec flèche) puis <b>« Sur l’écran d’accueil »</b>. Utilisez ensuite l’appli depuis son icône : c’est là que vos données sont gardées.</div><button class="x" data-a="tipOff" aria-label="Masquer">×</button></div>';
-  }, listItems2 = function() {
-    if (!D.chantiers.length) return '<div class="empty"><p><b>Aucun chantier</b></p><p>Créez votre premier chantier pour commencer.</p><button class="btn" data-a="newC">Nouveau chantier</button></div>';
-    const q = S.q.trim().toLowerCase();
-    const L = D.chantiers.filter((c) => !q || [c.nom, c.client, c.adresse].join(" ").toLowerCase().includes(q)).sort((a, b) => (a.statut === "Clôturé") - (b.statut === "Clôturé") || (b.maj || 0) - (a.maj || 0));
-    if (!L.length) return empty("Aucun résultat.");
-    return '<div class="grp">'.concat(L.map((c) => {
-      const t = D.taches.filter((x) => x.cid === c.id), f = t.filter((x) => x.fait).length, p = t.length ? Math.round(f / t.length * 100) : 0;
-      return '<button class="row" data-a="open" data-id="'.concat(esc(c.id), '"><div class="grow"><b>').concat(esc(c.nom), "</b><small>").concat(esc(c.adresse || c.client || "—"), "</small>").concat(t.length ? '<div class="prog"><i style="width:'.concat(p, '%"></i></div><small class="tiny">').concat(f, " / ").concat(t.length, " tâches faites</small>") : "", '</div><span class="pill s').concat(STAT.indexOf(c.statut), '">').concat(esc(c.statut), '</span><span class="chev">›</span></button>');
-    }).join(""), "</div>");
-  }, detail2 = function() {
-    const c = cur();
-    const tabs = [["taches", "Tâches"], ["journal", "Journal"], ["equipe", "Équipe"], ["reception", "Réception"]];
-    const add = { taches: ["newT", "Nouvelle tâche"], journal: ["newJ", "Nouvelle entrée"], equipe: ["newI", "Nouvel intervenant"] }[S.tab];
-    const meta = [c.client, c.adresse].filter(Boolean).map(esc).join(" · ");
-    const dates = [c.debut ? "Début " + fmt(c.debut) : "", c.fin ? "Fin prévue " + fmt(c.fin) : ""].filter(Boolean).join(" · ");
-    const body = { taches: vT2, journal: vJ2, equipe: vE2, reception: vR2 }[S.tab](c);
-    return '<header class="top"><div class="bar"><button class="lnk" data-a="back">‹ Chantiers</button><button class="lnk" data-a="editC">Modifier</button></div><h1>'.concat(esc(c.nom), "</h1>").concat(meta ? '<p class="meta">'.concat(meta, "</p>") : "", '<p class="meta"><span class="pill s').concat(STAT.indexOf(c.statut), '">').concat(esc(c.statut), "</span>").concat(dates, "</p>").concat(c.notes ? '<p class="notes">'.concat(esc(c.notes), "</p>") : "", '<div class="seg">').concat(tabs.map(([k, l]) => '<button class="'.concat(S.tab === k ? "on" : "", '" data-a="tab" data-id="').concat(k, '">').concat(l, "</button>")).join(""), "</div></header><main>").concat(add ? '<button class="btn add" data-a="'.concat(add[0], '">+ ').concat(add[1], "</button>") : "").concat(body, "</main>");
-  }, vT2 = function(c) {
-    const t = D.taches.filter((x) => x.cid === c.id);
-    if (!t.length) return empty("Aucune tâche pour ce chantier.");
-    const o = t.filter((x) => !x.fait).sort((a, b) => (a.ech || "9999").localeCompare(b.ech || "9999")), d = t.filter((x) => x.fait);
-    const row = (x) => {
-      const late = !x.fait && x.ech && x.ech < today(), w = find("intervenants", x.qui);
-      const sub = [w ? esc(w.nom) : "", x.ech ? '<span class="'.concat(late ? "late" : "", '">').concat(late ? "En retard · " : "").concat(fmt(x.ech), "</span>") : ""].filter(Boolean).join(" · ");
-      return '<div class="row"><button class="chk'.concat(x.fait ? " on" : "", '" data-a="tog" data-id="').concat(esc(x.id), '" aria-label="').concat(x.fait ? "Rouvrir la tâche" : "Marquer comme faite", '"></button><button class="grow txt" data-a="editT" data-id="').concat(esc(x.id), '"><b class="').concat(x.fait ? "strike" : "", '">').concat(esc(x.titre), "</b>").concat(sub ? "<small>".concat(sub, "</small>") : "", "</button></div>");
-    };
-    return (o.length ? '<div class="grp">'.concat(o.map(row).join(""), "</div>") : empty("Toutes les tâches sont faites.")) + (d.length ? '<button class="lnk" data-a="done">'.concat(S.done ? "Masquer" : "Afficher", " les tâches faites (").concat(d.length, ")</button>").concat(S.done ? '<div class="grp">'.concat(d.map(row).join(""), "</div>") : "") : "");
-  }, vJ2 = function(c) {
-    const j = D.journal.filter((x) => x.cid === c.id).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.cree || 0) - (a.cree || 0));
-    if (!j.length) return empty("Aucune entrée. Notez ici l’avancement, les livraisons et les incidents, avec photos.");
-    return j.map((x) => '<article class="grp ent"><button class="txt hd" data-a="editJ" data-id="'.concat(esc(x.id), '"><b>').concat(esc(fmtLong(x.date)), "</b>").concat(x.meteo ? "<small>".concat(esc(x.meteo), "</small>") : "", "</button>").concat(x.texte ? '<p class="pre">'.concat(esc(x.texte), "</p>") : "").concat((x.photos || []).length ? '<div class="ph">'.concat(x.photos.map((p) => '<img data-ph="'.concat(esc(p), '" alt="Photo du chantier" data-a="zoom" data-id="').concat(esc(p), '">')).join(""), "</div>") : "", "</article>")).join("");
-  }, vE2 = function(c) {
-    const L = D.intervenants.filter((x) => x.cid === c.id).sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
-    if (!L.length) return empty("Ajoutez les entreprises et ouvriers qui interviennent sur ce chantier.");
-    return '<div class="grp">'.concat(L.map((x) => '<div class="row"><button class="grow txt" data-a="editI" data-id="'.concat(esc(x.id), '"><b>').concat(esc(x.nom), "</b>").concat(x.metier || x.societe ? "<small>".concat([x.metier, x.societe].filter(Boolean).map(esc).join(" · "), "</small>") : "").concat(x.tel ? "<small>".concat(esc(x.tel), "</small>") : "").concat(x.email ? "<small>".concat(esc(x.email), "</small>") : "", "</button>").concat(x.tel ? '<a class="call" href="tel:'.concat(esc(x.tel.replace(/[^+\d]/g, "")), '">Appeler</a>') : "", "</div>")).join(""), "</div>");
-  }, vR2 = function(c) {
-    return [["prov", "Réception provisoire"], ["def", "Réception définitive"]].map(([k, l]) => {
-      const r = find("receptions", c.id + "-" + k) || {}, R = r.reserves || [], ouv = R.filter((x) => !x.levee).length;
-      return '<h2 class="h">'.concat(l, '</h2><div class="grp"><button class="row" data-a="editR" data-id="').concat(k, '"><div class="grow"><b>').concat(r.date ? fmt(r.date) : "Date non fixée", "</b><small>").concat(r.date ? esc(r.statut || "Prévue") : "Touchez pour planifier").concat(r.presents ? " · " + esc(r.presents) : "", '</small></div><span class="chev">›</span></button>').concat(R.map((x, i) => '<div class="row"><button class="chk'.concat(x.levee ? " on" : "", '" data-a="lev" data-id="').concat(k, '" data-i="').concat(i, '" aria-label="Réserve levée"></button><span class="grow pre ').concat(x.levee ? "strike" : "", '">').concat(esc(x.t), '</span><button class="x" data-a="delRes" data-id="').concat(k, '" data-i="').concat(i, '" aria-label="Supprimer la réserve">×</button></div>')).join(""), '<form class="row addres" data-k="').concat(k, '"><input name="t" placeholder="Ajouter une réserve" autocomplete="off" aria-label="Nouvelle réserve"><button class="lnk strong">Ajouter</button></form></div>').concat(R.length ? '<p class="foot">'.concat(ouv, " réserve").concat(ouv > 1 ? "s" : "", " à lever sur ").concat(R.length, "</p>") : "").concat(r.notes ? '<p class="foot pre">'.concat(esc(r.notes), "</p>") : "");
-    }).join("");
-  }, rec2 = function(k) {
-    const r = find("receptions", S.cid + "-" + k);
-    return r ? __spreadProps(__spreadValues({}, r), { reserves: (r.reserves || []).map((x) => __spreadValues({}, x)) }) : { id: S.cid + "-" + k, cid: S.cid, k, reserves: [] };
-  }, field2 = function(f, v) {
-    if (f.t === "select") return '<label class="f"><span>'.concat(f.l, '</span><select name="').concat(f.k, '">').concat(f.o.map(([a, b]) => '<option value="'.concat(esc(a), '"').concat(a === (v != null ? v : "") ? " selected" : "", ">").concat(esc(b), "</option>")).join(""), "</select></label>");
-    if (f.t === "area") return '<label class="f"><span>'.concat(f.l, '</span><textarea name="').concat(f.k, '" rows="4">').concat(esc(v), "</textarea></label>");
-    if (f.t === "photos") return '<div class="f"><span class="lab">Photos</span><div class="ph" id="pv"></div><label class="btn up">Prendre ou ajouter des photos<input id="pf" type="file" accept="image/*" multiple hidden></label><small id="pst" class="mute"></small></div>';
-    return '<label class="f"><span>'.concat(f.l).concat(f.req ? " *" : "", '</span><input name="').concat(f.k, '" type="').concat(f.t || "text", '" value="').concat(esc(v), '" autocomplete="off"></label>');
-  }, sheet2 = function(title, fields, obj, col) {
-    S.edit = { fields, obj, col };
-    S.photos = [...obj.photos || []];
-    const el = $("sheet");
-    el.innerHTML = '<div class="scrim" data-a="close"></div><form class="pane" id="sf" novalidate><div class="sh"><button type="button" class="lnk" data-a="close">Annuler</button><b>'.concat(esc(title), '</b><button type="submit" class="lnk strong">OK</button></div>').concat(fields.map((f) => field2(f, obj[f.k])).join("")).concat(obj.id && find(col, obj.id) ? '<button type="button" class="del" data-a="del">Supprimer</button>' : "", "</form>");
-    el.hidden = false;
-    renderPv2();
-  }, closeSheet2 = function(saved) {
-    if (!saved && S.edit) {
-      const keep = new Set(S.edit.obj.photos || []);
-      S.photos.filter((p) => !keep.has(p)).forEach(delPhoto);
-    }
-    $("sheet").hidden = true;
-    $("sheet").innerHTML = "";
-    S.edit = null;
-    S.imp = null;
-  }, renderPv2 = function() {
-    const p = $("pv");
-    if (!p) return;
-    p.innerHTML = S.photos.map((id, i) => '<div class="pw"><img data-ph="'.concat(esc(id), '" alt="Photo jointe"><button type="button" class="x" data-a="rmPh" data-i="').concat(i, '" aria-label="Retirer la photo">×</button></div>')).join("");
-    hydrate2();
-  }, settings2 = function() {
-    const nPh = D.journal.reduce((n, j) => n + (j.photos || []).length, 0);
-    S.edit = null;
-    const el = $("sheet");
-    el.innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Réglages</b><button class="lnk strong" data-a="close">OK</button></div>\n  <h2 class="h">Sauvegarde</h2><div class="grp"><button class="row" data-a="exp"><div class="grow"><b>Exporter une sauvegarde</b><small>Un fichier avec tous les chantiers et les photos, à garder dans Fichiers, iCloud ou à vous envoyer par e-mail.</small></div><span class="chev">›</span></button><label class="row"><div class="grow"><b>Restaurer une sauvegarde</b><small>Remplace les données de ce téléphone par celles du fichier.</small></div><span class="chev">›</span><input id="imp" type="file" accept=".json,application/json" hidden></label></div><div id="impc"></div>\n  <h2 class="h">Sur ce téléphone</h2><div class="grp"><div class="row"><div class="grow"><small>'.concat(D.chantiers.length, " chantier").concat(D.chantiers.length > 1 ? "s" : "", ", ").concat(nPh, " photo").concat(nPh > 1 ? "s" : "", '. Les données restent uniquement sur cet appareil : faites une sauvegarde régulièrement.</small></div></div></div>\n  <p class="foot" style="margin-top:0">Suivi de chantier · version 1.1</p></div>');
-    el.hidden = false;
-  }, save2 = function(col, o) {
-    o = __spreadValues({}, o);
-    if (!o.id) o.id = uid();
-    o.maj = Date.now();
-    const i = D[col].findIndex((x) => x.id === o.id);
-    if (i < 0) D[col].push(o);
-    else D[col][i] = o;
-    render2();
-    put(col, o).catch(() => setSt("Échec de l’enregistrement.", 4e3));
-    return o;
-  }, remove2 = function(col, id) {
-    const o = find(col, id);
-    D[col] = D[col].filter((x) => x.id !== id);
-    if (col === "journal" && o) (o.photos || []).forEach(delPhoto);
-    delRec(col, id).catch(() => setSt("Échec de la suppression.", 4e3));
-  };
-  var openDB = openDB2, run = run2, hydrate = hydrate2, render = render2, tip = tip2, listItems = listItems2, detail = detail2, vT = vT2, vJ = vJ2, vE = vE2, vR = vR2, rec = rec2, field = field2, sheet = sheet2, closeSheet = closeSheet2, renderPv = renderPv2, settings = settings2, save = save2, remove = remove2;
+(function() {
+  "use strict";
   const COLS = ["chantiers", "taches", "intervenants", "journal", "receptions"];
   const D = { chantiers: [], taches: [], intervenants: [], journal: [], receptions: [] };
   const S = { view: "list", cid: null, tab: "taches", q: "", done: false, photos: [], edit: null, imp: null };
@@ -289,6 +152,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const [y, m, d] = s.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   };
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const isMail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const find = (c, id) => D[c].find((x) => x.id === id);
   const cur = () => find("chantiers", S.cid);
@@ -317,6 +182,26 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
   } };
   let mode = "idb";
+  function openDB() {
+    return new Promise((res, rej) => {
+      let r;
+      try {
+        r = indexedDB.open("suivi-chantier", 1);
+      } catch (e) {
+        return rej(e);
+      }
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        COLS.forEach((c) => {
+          if (!d.objectStoreNames.contains(c)) d.createObjectStore(c, { keyPath: "id" });
+        });
+        if (!d.objectStoreNames.contains("photos")) d.createObjectStore("photos");
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error("blocked"));
+    });
+  }
   const within = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error("timeout")), ms))]);
   let idb = null;
   async function connect() {
@@ -325,14 +210,23 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return;
     }
     try {
-      idb = await within(openDB2(), 2500);
+      idb = await within(openDB(), 2500);
     } catch (e) {
       try {
-        idb = await within(openDB2(), 2500);
+        idb = await within(openDB(), 2500);
       } catch (e2) {
         mode = "ls";
       }
     }
+  }
+  function run(store, mode_, fn) {
+    return new Promise((res, rej) => {
+      const t = idb.transaction(store, mode_), s = t.objectStore(store);
+      const q = fn(s);
+      t.oncomplete = () => res(q && "result" in q ? q.result : void 0);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
   }
   const LS = { get(k) {
     try {
@@ -349,23 +243,23 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     f.onerror = j;
     f.readAsDataURL(b);
   });
-  const getAll = async (c) => mode === "idb" ? run2(c, "readonly", (s) => s.getAll()) : LS.get("sc_" + c) || [];
+  const getAll = async (c) => mode === "idb" ? run(c, "readonly", (s) => s.getAll()) : LS.get("sc_" + c) || [];
   const put = async (c, o) => {
-    if (mode === "idb") return run2(c, "readwrite", (s) => s.put(o));
+    if (mode === "idb") return run(c, "readwrite", (s) => s.put(o));
     const a = (LS.get("sc_" + c) || []).filter((x) => x.id !== o.id);
     a.push(o);
     LS.set("sc_" + c, a);
   };
   const delRec = async (c, id) => {
-    if (mode === "idb") return run2(c, "readwrite", (s) => s.delete(id));
+    if (mode === "idb") return run(c, "readwrite", (s) => s.delete(id));
     LS.set("sc_" + c, (LS.get("sc_" + c) || []).filter((x) => x.id !== id));
   };
   const putPhoto = async (id, b) => {
-    if (mode === "idb") return run2("photos", "readwrite", (s) => s.put(b, id));
+    if (mode === "idb") return run("photos", "readwrite", (s) => s.put(b, id));
     localStorage.setItem("scp_" + id, await b2d(b));
   };
   const getPhoto = async (id) => {
-    if (mode === "idb") return run2("photos", "readonly", (s) => s.get(id));
+    if (mode === "idb") return run("photos", "readonly", (s) => s.get(id));
     const d = localStorage.getItem("scp_" + id);
     return d ? (await fetch(d)).blob() : null;
   };
@@ -374,7 +268,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       URL.revokeObjectURL(URLS[id]);
       delete URLS[id];
     }
-    if (mode === "idb") return run2("photos", "readwrite", (s) => s.delete(id)).catch(() => {
+    if (mode === "idb") return run("photos", "readwrite", (s) => s.delete(id)).catch(() => {
     });
     try {
       localStorage.removeItem("scp_" + id);
@@ -383,7 +277,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return Promise.resolve();
   };
   const clearAll = async () => {
-    if (mode === "idb") return Promise.all([...COLS, "photos"].map((c) => run2(c, "readwrite", (s) => s.clear())));
+    if (mode === "idb") return Promise.all([...COLS, "photos"].map((c) => run(c, "readwrite", (s) => s.clear())));
     Object.keys(localStorage).filter((k) => k.startsWith("sc_") || k.startsWith("scp_")).forEach((k) => localStorage.removeItem(k));
   };
   async function purl(id) {
@@ -391,11 +285,158 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const b = await getPhoto(id);
     return b ? URLS[id] = URL.createObjectURL(b) : "";
   }
+  function hydrate() {
+    document.querySelectorAll("img[data-ph]:not([src])").forEach(async (im) => {
+      const u = await purl(im.dataset.ph);
+      if (u) im.src = u;
+    });
+  }
   const FC = () => [{ k: "nom", l: "Nom du chantier", req: 1 }, { k: "client", l: "Client" }, { k: "adresse", l: "Adresse" }, { k: "statut", l: "Statut", t: "select", o: STAT.map((s) => [s, s]) }, { k: "debut", l: "Début", t: "date" }, { k: "fin", l: "Fin prévue", t: "date" }, { k: "notes", l: "Notes", t: "area" }];
   const FT = () => [{ k: "titre", l: "Tâche", req: 1 }, { k: "qui", l: "Intervenant", t: "select", o: [["", "—"], ...D.intervenants.filter((i) => i.cid === S.cid).map((i) => [i.id, i.nom + (i.metier ? " (" + i.metier + ")" : "")])] }, { k: "ech", l: "Échéance", t: "date" }, { k: "note", l: "Remarque", t: "area" }];
   const FJ = [{ k: "date", l: "Date", t: "date" }, { k: "meteo", l: "Météo / présents" }, { k: "texte", l: "Avancement, livraisons, incidents", t: "area" }, { k: "photos", t: "photos" }];
   const FI = [{ k: "nom", l: "Nom", req: 1 }, { k: "metier", l: "Métier" }, { k: "societe", l: "Société" }, { k: "tel", l: "Téléphone", t: "tel" }, { k: "email", l: "E-mail", t: "email" }, { k: "note", l: "Remarque", t: "area" }];
   const FR = [{ k: "date", l: "Date de la réception", t: "date" }, { k: "statut", l: "Statut", t: "select", o: [["Prévue", "Prévue"], ["Réalisée", "Réalisée"], ["Refusée", "Refusée"]] }, { k: "presents", l: "Présents" }, { k: "notes", l: "Remarques", t: "area" }];
+  function render() {
+    const app = $("app");
+    if (S.view === "detail" && !cur()) S.view = "list";
+    if (S.view === "list") {
+      if (shown !== "list") {
+        app.innerHTML = '<header class="top"><div class="bar"><button class="ico gear" data-a="set" aria-label="Réglages et sauvegarde">⚙︎</button><img class="logo" src="logo.png" alt="ML Design &amp; Construct"><button class="ico" data-a="newC" aria-label="Nouveau chantier">+</button></div><div class="marque">ML DESIGN &amp; CONSTRUCT</div><h1>Chantiers</h1><input id="q" class="search" type="search" placeholder="Rechercher un chantier" value="'.concat(esc(S.q), '" autocomplete="off"></header><main id="lst"></main>');
+        shown = "list";
+      }
+      $("lst").innerHTML = tip() + listItems();
+    } else {
+      app.innerHTML = detail();
+      shown = "detail";
+    }
+    hydrate();
+  }
+  const JOUR = 864e5;
+  const lastB = () => +(ls.get("lastBackup") || 0);
+  const lastChange = () => Math.max(0, ...COLS.flatMap((c) => D[c].map((x) => x.maj || 0)));
+  const dateB = (t) => new Date(t).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
+  function rappel() {
+    if (!D.chantiers.length) return "";
+    const b = lastB();
+    if (b && (Date.now() - b < 7 * JOUR || lastChange() <= b)) return "";
+    const n = b ? Math.floor((Date.now() - b) / JOUR) : 0;
+    const txt = b ? "Dernière sauvegarde il y a " + n + " jours, et des données ont changé depuis." : "Aucune sauvegarde faite sur ce téléphone.";
+    return '<div class="tip rappel"><div class="grow"><b>Pensez à sauvegarder</b><br>'.concat(txt, ' Si le téléphone est perdu, les données sont perdues.</div><button class="btn" data-a="exp">Sauvegarder</button></div>');
+  }
+  function tip() {
+    return tipInst() + rappel();
+  }
+  function tipInst() {
+    if (standalone() || ls.get("tipOff")) return "";
+    return '<div class="tip"><div class="grow"><b>Installer sur l’écran d’accueil</b><br>Dans Safari, touchez <b>Partager</b> (carré avec flèche) puis <b>« Sur l’écran d’accueil »</b>. Utilisez ensuite l’appli depuis son icône : c’est là que vos données sont gardées.</div><button class="x" data-a="tipOff" aria-label="Masquer">×</button></div>';
+  }
+  function listItems() {
+    if (!D.chantiers.length) return '<div class="empty"><p><b>Aucun chantier</b></p><p>Créez votre premier chantier pour commencer.</p><button class="btn" data-a="newC">Nouveau chantier</button></div>';
+    const mots = norm(S.q).split(/\s+/).filter(Boolean);
+    const L = D.chantiers.filter((c) => {
+      const t = norm([c.nom, c.client, c.adresse].join(" "));
+      return mots.every((m) => t.includes(m));
+    }).sort((a, b) => (a.statut === "Clôturé") - (b.statut === "Clôturé") || (b.maj || 0) - (a.maj || 0));
+    if (!L.length) return empty("Aucun résultat.");
+    return '<div class="grp">'.concat(L.map((c) => {
+      const t = D.taches.filter((x) => x.cid === c.id), f = t.filter((x) => x.fait).length, p = t.length ? Math.round(f / t.length * 100) : 0;
+      return '<button class="row" data-a="open" data-id="'.concat(esc(c.id), '"><div class="grow"><b>').concat(esc(c.nom), "</b><small>").concat(esc(c.adresse || c.client || "—"), "</small>").concat(t.length ? '<div class="prog"><i style="width:'.concat(p, '%"></i></div><small class="tiny">').concat(f, " / ").concat(t.length, " tâches faites</small>") : "", '</div><span class="pill s').concat(STAT.indexOf(c.statut), '">').concat(esc(c.statut), '</span><span class="chev">›</span></button>');
+    }).join(""), "</div>");
+  }
+  function detail() {
+    const c = cur();
+    const tabs = [["taches", "Tâches"], ["journal", "Journal"], ["equipe", "Équipe"], ["reception", "Réception"]];
+    const add = { taches: ["newT", "Nouvelle tâche"], journal: ["newJ", "Nouvelle entrée"], equipe: ["newI", "Nouvel intervenant"] }[S.tab];
+    const meta = [c.client, c.adresse].filter(Boolean).map(esc).join(" · ");
+    const dates = [c.debut ? "Début " + fmt(c.debut) : "", c.fin ? "Fin prévue " + fmt(c.fin) : ""].filter(Boolean).join(" · ");
+    const body = { taches: vT, journal: vJ, equipe: vE, reception: vR }[S.tab](c);
+    return '<header class="top"><div class="bar"><button class="lnk" data-a="back">‹ Chantiers</button><button class="lnk" data-a="editC">Modifier</button></div><h1>'.concat(esc(c.nom), "</h1>").concat(meta ? '<p class="meta">'.concat(meta, "</p>") : "", '<p class="meta"><span class="pill s').concat(STAT.indexOf(c.statut), '">').concat(esc(c.statut), "</span>").concat(dates, "</p>").concat(c.notes ? '<p class="notes">'.concat(esc(c.notes), "</p>") : "", '<div class="seg">').concat(tabs.map(([k, l]) => '<button class="'.concat(S.tab === k ? "on" : "", '" data-a="tab" data-id="').concat(k, '">').concat(l, "</button>")).join(""), "</div></header><main>").concat(add ? '<button class="btn add" data-a="'.concat(add[0], '">+ ').concat(add[1], "</button>") : "").concat(body, "</main>");
+  }
+  function vT(c) {
+    const t = D.taches.filter((x) => x.cid === c.id);
+    if (!t.length) return empty("Aucune tâche pour ce chantier.");
+    const o = t.filter((x) => !x.fait).sort((a, b) => (a.ech || "9999").localeCompare(b.ech || "9999")), d = t.filter((x) => x.fait);
+    const row = (x) => {
+      const late = !x.fait && x.ech && x.ech < today(), w = find("intervenants", x.qui);
+      const sub = [w ? esc(w.nom) : "", x.ech ? '<span class="'.concat(late ? "late" : "", '">').concat(late ? "En retard · " : "").concat(fmt(x.ech), "</span>") : ""].filter(Boolean).join(" · ");
+      return '<div class="row"><button class="chk'.concat(x.fait ? " on" : "", '" data-a="tog" data-id="').concat(esc(x.id), '" aria-label="').concat(x.fait ? "Rouvrir la tâche" : "Marquer comme faite", '"></button><button class="grow txt" data-a="editT" data-id="').concat(esc(x.id), '"><b class="').concat(x.fait ? "strike" : "", '">').concat(esc(x.titre), "</b>").concat(sub ? "<small>".concat(sub, "</small>") : "", "</button></div>");
+    };
+    return (o.length ? '<div class="grp">'.concat(o.map(row).join(""), "</div>") : empty("Toutes les tâches sont faites.")) + (d.length ? '<button class="lnk" data-a="done">'.concat(S.done ? "Masquer" : "Afficher", " les tâches faites (").concat(d.length, ")</button>").concat(S.done ? '<div class="grp">'.concat(d.map(row).join(""), "</div>") : "") : "");
+  }
+  function vJ(c) {
+    const j = D.journal.filter((x) => x.cid === c.id).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.cree || 0) - (a.cree || 0));
+    if (!j.length) return empty("Aucune entrée. Notez ici l’avancement, les livraisons et les incidents, avec photos.");
+    return j.map((x) => '<article class="grp ent"><button class="txt hd" data-a="editJ" data-id="'.concat(esc(x.id), '"><b>').concat(esc(fmtLong(x.date)), "</b>").concat(x.meteo ? "<small>".concat(esc(x.meteo), "</small>") : "", "</button>").concat(x.texte ? '<p class="pre">'.concat(esc(x.texte), "</p>") : "").concat((x.photos || []).length ? '<div class="ph">'.concat(x.photos.map((p) => '<img data-ph="'.concat(esc(p), '" alt="Photo du chantier" data-a="zoom" data-id="').concat(esc(p), '">')).join(""), "</div>") : "", "</article>")).join("");
+  }
+  function vE(c) {
+    const L = D.intervenants.filter((x) => x.cid === c.id).sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
+    if (!L.length) return empty("Ajoutez les entreprises et ouvriers qui interviennent sur ce chantier.");
+    return '<div class="grp">'.concat(L.map((x) => '<div class="row"><button class="grow txt" data-a="editI" data-id="'.concat(esc(x.id), '"><b>').concat(esc(x.nom), "</b>").concat(x.metier || x.societe ? "<small>".concat([x.metier, x.societe].filter(Boolean).map(esc).join(" · "), "</small>") : "").concat(x.tel ? "<small>".concat(esc(x.tel), "</small>") : "").concat(x.email ? "<small>".concat(esc(x.email), "</small>") : "", "</button>").concat(x.tel || x.email ? '<div class="acts">'.concat(x.tel ? '<a class="call" href="tel:'.concat(esc(x.tel.replace(/[^+\d]/g, "")), '">Appeler</a>') : "").concat(x.email ? '<a class="call" href="mailto:'.concat(esc(x.email), '">Écrire</a>') : "", "</div>") : "", "</div>")).join(""), "</div>");
+  }
+  function vR(c) {
+    return [["prov", "Réception provisoire"], ["def", "Réception définitive"]].map(([k, l]) => {
+      const r = find("receptions", c.id + "-" + k) || {}, R = r.reserves || [], ouv = R.filter((x) => !x.levee).length;
+      return '<h2 class="h">'.concat(l, '</h2><div class="grp"><button class="row" data-a="editR" data-id="').concat(k, '"><div class="grow"><b>').concat(r.date ? fmt(r.date) : "Date non fixée", "</b><small>").concat(r.date ? esc(r.statut || "Prévue") : "Touchez pour planifier").concat(r.presents ? " · " + esc(r.presents) : "", '</small></div><span class="chev">›</span></button>').concat(R.map((x, i) => '<div class="row"><button class="chk'.concat(x.levee ? " on" : "", '" data-a="lev" data-id="').concat(k, '" data-i="').concat(i, '" aria-label="Réserve levée"></button><span class="grow pre ').concat(x.levee ? "strike" : "", '">').concat(esc(x.t), '</span><button class="x" data-a="delRes" data-id="').concat(k, '" data-i="').concat(i, '" aria-label="Supprimer la réserve">×</button></div>')).join(""), '<form class="row addres" data-k="').concat(k, '"><input name="t" placeholder="Ajouter une réserve" autocomplete="off" aria-label="Nouvelle réserve"><button class="lnk strong">Ajouter</button></form></div>').concat(R.length ? '<p class="foot">'.concat(ouv, " réserve").concat(ouv > 1 ? "s" : "", " à lever sur ").concat(R.length, "</p>") : "").concat(r.notes ? '<p class="foot pre">'.concat(esc(r.notes), "</p>") : "");
+    }).join("");
+  }
+  function rec(k) {
+    const r = find("receptions", S.cid + "-" + k);
+    return r ? __spreadProps(__spreadValues({}, r), { reserves: (r.reserves || []).map((x) => __spreadValues({}, x)) }) : { id: S.cid + "-" + k, cid: S.cid, k, reserves: [] };
+  }
+  function field(f, v) {
+    if (f.t === "select") return '<label class="f"><span>'.concat(f.l, '</span><select name="').concat(f.k, '">').concat(f.o.map(([a, b]) => '<option value="'.concat(esc(a), '"').concat(a === (v != null ? v : "") ? " selected" : "", ">").concat(esc(b), "</option>")).join(""), "</select></label>");
+    if (f.t === "area") return '<label class="f"><span>'.concat(f.l, '</span><textarea name="').concat(f.k, '" rows="4">').concat(esc(v), "</textarea></label>");
+    if (f.t === "photos") return '<div class="f"><span class="lab">Photos</span><div class="ph" id="pv"></div><label class="btn up">Prendre ou ajouter des photos<input id="pf" type="file" accept="image/*" multiple hidden></label><small id="pst" class="mute"></small></div>';
+    return '<label class="f"><span>'.concat(f.l).concat(f.req ? " *" : "", '</span><input name="').concat(f.k, '" type="').concat(f.t || "text", '" value="').concat(esc(v), '" autocomplete="off"></label>');
+  }
+  function sheet(title, fields, obj, col) {
+    S.edit = { fields, obj, col };
+    S.photos = [...obj.photos || []];
+    const el = $("sheet");
+    el.innerHTML = '<div class="scrim" data-a="close"></div><form class="pane" id="sf" novalidate><div class="sh"><button type="button" class="lnk" data-a="close">Annuler</button><b>'.concat(esc(title), '</b><button type="submit" class="lnk strong">OK</button></div>').concat(fields.map((f) => field(f, obj[f.k])).join("")).concat(obj.id && find(col, obj.id) ? '<button type="button" class="del" data-a="del">Supprimer</button>' : "", "</form>");
+    el.hidden = false;
+    renderPv();
+  }
+  function closeSheet(saved) {
+    if (!saved && S.edit) {
+      const keep = new Set(S.edit.obj.photos || []);
+      S.photos.filter((p) => !keep.has(p)).forEach(delPhoto);
+    }
+    $("sheet").hidden = true;
+    $("sheet").innerHTML = "";
+    S.edit = null;
+    S.imp = null;
+  }
+  function renderPv() {
+    const p = $("pv");
+    if (!p) return;
+    p.innerHTML = S.photos.map((id, i) => '<div class="pw"><img data-ph="'.concat(esc(id), '" alt="Photo jointe"><button type="button" class="x" data-a="rmPh" data-i="').concat(i, '" aria-label="Retirer la photo">×</button></div>')).join("");
+    hydrate();
+  }
+  function settings() {
+    const nPh = D.journal.reduce((n, j) => n + (j.photos || []).length, 0);
+    S.edit = null;
+    const el = $("sheet");
+    el.innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Réglages</b><button class="lnk strong" data-a="close">OK</button></div>\n  <h2 class="h">Sauvegarde</h2><div class="grp"><button class="row" data-a="exp"><div class="grow"><b>Exporter une sauvegarde</b><small>Un fichier avec tous les chantiers et les photos, à garder dans Fichiers, iCloud ou à vous envoyer par e-mail.</small></div><span class="chev">›</span></button><label class="row"><div class="grow"><b>Restaurer une sauvegarde</b><small>Remplace les données de ce téléphone par celles du fichier.</small></div><span class="chev">›</span><input id="imp" type="file" accept=".json,application/json" hidden></label></div><div id="impc"></div>\n  <h2 class="h">Sur ce téléphone</h2><div class="grp"><div class="row"><div class="grow"><small>'.concat(D.chantiers.length, " chantier").concat(D.chantiers.length > 1 ? "s" : "", ", ").concat(nPh, " photo").concat(nPh > 1 ? "s" : "", '. Les données restent uniquement sur cet appareil : faites une sauvegarde régulièrement.</small><small id="lastb" class="tiny">').concat(lastB() ? "Dernière sauvegarde : le " + dateB(lastB()) + "." : "Aucune sauvegarde faite sur ce téléphone.", '</small></div></div></div>\n  <p class="foot" style="margin-top:0">Suivi de chantier · version 1.2</p></div>');
+    el.hidden = false;
+  }
+  function save(col, o) {
+    o = __spreadValues({}, o);
+    if (!o.id) o.id = uid();
+    o.maj = Date.now();
+    const i = D[col].findIndex((x) => x.id === o.id);
+    if (i < 0) D[col].push(o);
+    else D[col][i] = o;
+    render();
+    put(col, o).catch(() => setSt("Échec de l’enregistrement.", 4e3));
+    return o;
+  }
+  function remove(col, id) {
+    const o = find(col, id);
+    D[col] = D[col].filter((x) => x.id !== id);
+    if (col === "journal" && o) (o.photos || []).forEach(delPhoto);
+    delRec(col, id).catch(() => setSt("Échec de la suppression.", 4e3));
+  }
   async function shrink(file) {
     try {
       const img = await createImageBitmap(file);
@@ -420,14 +461,22 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const name = "sauvegarde-chantiers-" + today() + ".json";
       const file = new File([JSON.stringify({ app: "suivi-chantier", v: 1, date: (/* @__PURE__ */ new Date()).toISOString(), data: D, photos })], name, { type: "application/json" });
       setSt("");
+      const ok = () => {
+        ls.set("lastBackup", String(Date.now()));
+        const lb = $("lastb");
+        if (lb) lb.textContent = "Dernière sauvegarde : le " + dateB(lastB()) + ".";
+        if (S.view === "list" && $("lst")) $("lst").innerHTML = tip() + listItems();
+      };
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: name });
+          ok();
           return;
         } catch (e) {
           if (e.name === "AbortError") return;
         }
       }
+      ok();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(file);
       a.download = name;
@@ -459,10 +508,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         const b = await (await fetch(d)).blob();
         await putPhoto(id, b);
       }
-      closeSheet2(true);
+      closeSheet(true);
       S.view = "list";
       shown = "";
-      render2();
+      render();
       setSt("Sauvegarde restaurée.", 3e3);
     } catch (e) {
       setSt("Ce fichier n’est pas une sauvegarde valide.", 4e3);
@@ -471,7 +520,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   document.addEventListener("input", (e) => {
     if (e.target.id === "q") {
       S.q = e.target.value;
-      $("lst").innerHTML = tip2() + listItems2();
+      $("lst").innerHTML = tip() + listItems();
     }
   });
   document.addEventListener("submit", (e) => {
@@ -480,9 +529,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (f.classList.contains("addres")) {
       const v = f.elements.t.value.trim();
       if (!v) return;
-      const r = rec2(f.dataset.k);
+      const r = rec(f.dataset.k);
       r.reserves.push({ t: v, levee: false });
-      save2("receptions", r);
+      save("receptions", r);
+      const ni = document.querySelector('form.addres[data-k="' + f.dataset.k + '"] input');
+      if (ni) ni.focus();
       return;
     }
     if (f.id !== "sf" || !S.edit) return;
@@ -502,17 +553,29 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       bad.focus();
       return;
     }
+    if (col === "chantiers" && o.debut && o.fin && o.fin < o.debut) {
+      f.elements.fin.classList.add("err");
+      f.elements.fin.focus();
+      setSt("La fin prévue est avant la date de début.", 4e3);
+      return;
+    }
+    if (col === "intervenants" && o.email && !isMail(o.email)) {
+      f.elements.email.classList.add("err");
+      f.elements.email.focus();
+      setSt("Cette adresse e-mail n’est pas valide.", 4e3);
+      return;
+    }
     if (col === "journal") {
       const now = new Set(o.photos);
       (obj.photos || []).filter((p) => !now.has(p)).forEach(delPhoto);
     }
-    const saved = save2(col, o);
-    closeSheet2(true);
+    const saved = save(col, o);
+    closeSheet(true);
     if (col === "chantiers" && !obj.id) {
       S.view = "detail";
       S.cid = saved.id;
       S.tab = "taches";
-      render2();
+      render();
     }
   });
   document.addEventListener("change", async (e) => {
@@ -535,7 +598,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         const id = "ph" + uid();
         await putPhoto(id, await shrink(fs[i]));
         S.photos.push(id);
-        renderPv2();
+        renderPv();
       } catch (err) {
         fail++;
       }
@@ -547,45 +610,51 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const t = e.target.closest("[data-a]");
     if (!t) return;
     const a = t.dataset.a, id = t.dataset.id;
-    if (a === "newC") sheet2("Nouveau chantier", FC(), { statut: "Préparation", debut: today() }, "chantiers");
+    if (a === "newC") sheet("Nouveau chantier", FC(), { statut: "Préparation", debut: today() }, "chantiers");
     else if (a === "open") {
       S.view = "detail";
       S.cid = id;
       S.tab = "taches";
       S.done = false;
-      render2();
+      render();
       scrollTo(0, 0);
     } else if (a === "back") {
       S.view = "list";
-      render2();
+      render();
       scrollTo(0, 0);
-    } else if (a === "editC") sheet2("Chantier", FC(), cur(), "chantiers");
+    } else if (a === "editC") sheet("Chantier", FC(), cur(), "chantiers");
     else if (a === "tab") {
       S.tab = id;
-      render2();
-    } else if (a === "newT") sheet2("Nouvelle tâche", FT(), { cid: S.cid }, "taches");
-    else if (a === "editT") sheet2("Tâche", FT(), find("taches", id), "taches");
+      render();
+    } else if (a === "newT") sheet("Nouvelle tâche", FT(), { cid: S.cid }, "taches");
+    else if (a === "editT") sheet("Tâche", FT(), find("taches", id), "taches");
     else if (a === "tog") {
       const x = find("taches", id);
-      if (x) save2("taches", __spreadProps(__spreadValues({}, x), { fait: !x.fait }));
+      if (x) save("taches", __spreadProps(__spreadValues({}, x), { fait: !x.fait }));
     } else if (a === "done") {
       S.done = !S.done;
-      render2();
-    } else if (a === "newJ") sheet2("Journal de chantier", FJ, { cid: S.cid, date: today(), cree: Date.now() }, "journal");
-    else if (a === "editJ") sheet2("Journal de chantier", FJ, find("journal", id), "journal");
-    else if (a === "newI") sheet2("Nouvel intervenant", FI, { cid: S.cid }, "intervenants");
-    else if (a === "editI") sheet2("Intervenant", FI, find("intervenants", id), "intervenants");
-    else if (a === "editR") sheet2(id === "prov" ? "Réception provisoire" : "Réception définitive", FR, rec2(id), "receptions");
+      render();
+    } else if (a === "newJ") sheet("Journal de chantier", FJ, { cid: S.cid, date: today(), cree: Date.now() }, "journal");
+    else if (a === "editJ") sheet("Journal de chantier", FJ, find("journal", id), "journal");
+    else if (a === "newI") sheet("Nouvel intervenant", FI, { cid: S.cid }, "intervenants");
+    else if (a === "editI") sheet("Intervenant", FI, find("intervenants", id), "intervenants");
+    else if (a === "editR") sheet(id === "prov" ? "Réception provisoire" : "Réception définitive", FR, rec(id), "receptions");
     else if (a === "lev") {
-      const r = rec2(id), x = r.reserves[+t.dataset.i];
+      const r = rec(id), x = r.reserves[+t.dataset.i];
       if (x) {
         x.levee = !x.levee;
-        save2("receptions", r);
+        save("receptions", r);
       }
     } else if (a === "delRes") {
-      const r = rec2(id);
+      if (!t.dataset.c) {
+        t.dataset.c = "1";
+        t.classList.add("conf");
+        t.textContent = "Supprimer ?";
+        return;
+      }
+      const r = rec(id);
       r.reserves.splice(+t.dataset.i, 1);
-      save2("receptions", r);
+      save("receptions", r);
     } else if (a === "zoom") {
       purl(id).then((u) => {
         if (u) {
@@ -597,14 +666,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       $("lb").hidden = true;
     } else if (a === "rmPh") {
       S.photos.splice(+t.dataset.i, 1);
-      renderPv2();
-    } else if (a === "close") closeSheet2();
-    else if (a === "set") settings2();
+      renderPv();
+    } else if (a === "close") closeSheet();
+    else if (a === "set") settings();
     else if (a === "exp") exporter();
     else if (a === "doImp" && S.imp) importer(S.imp);
     else if (a === "tipOff") {
       ls.set("tipOff", "1");
-      render2();
+      render();
     } else if (a === "del" && S.edit) {
       if (!t.dataset.c) {
         t.dataset.c = "1";
@@ -612,18 +681,18 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         return;
       }
       const { col, obj } = S.edit;
-      remove2(col, obj.id);
+      remove(col, obj.id);
       if (col === "chantiers") {
-        for (const k of ["taches", "journal", "intervenants", "receptions"]) D[k].filter((x) => x.cid === obj.id).forEach((x) => remove2(k, x.id));
+        for (const k of ["taches", "journal", "intervenants", "receptions"]) D[k].filter((x) => x.cid === obj.id).forEach((x) => remove(k, x.id));
         S.view = "list";
       }
-      if (col === "intervenants") D.taches.filter((x) => x.qui === obj.id).forEach((x) => save2("taches", __spreadProps(__spreadValues({}, x), { qui: "" })));
-      closeSheet2(true);
-      render2();
+      if (col === "intervenants") D.taches.filter((x) => x.qui === obj.id).forEach((x) => save("taches", __spreadProps(__spreadValues({}, x), { qui: "" })));
+      closeSheet(true);
+      render();
     }
   });
   async function init() {
-    render2();
+    render();
     await connect();
     try {
       for (const c of COLS) D[c] = await getAll(c);
@@ -631,7 +700,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       setSt("Lecture des données impossible.", 5e3);
     }
     shown = "";
-    render2();
+    render();
     try {
       navigator.storage && navigator.storage.persist && navigator.storage.persist();
     } catch (e) {
@@ -640,6 +709,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     });
   }
   init();
-}
+})();
 </script>
 </body></html>

@@ -1,4 +1,4 @@
-const V = 'chantier-v2-1';
+const V = 'chantier-v2-3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png'];
 
 self.addEventListener('install', e => {

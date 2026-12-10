@@ -66,9 +66,6 @@ main{padding:8px 16px calc(env(safe-area-inset-bottom) + 80px)}
 .pw{position:relative}.pw .x{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border-radius:50%;width:26px;height:26px}
 .x{border:0;background:none;color:var(--mute);font-size:20px;width:36px;height:36px;padding:0;flex:none}
 .call{color:var(--acc);text-decoration:none;font-size:15px;font-weight:600;padding:8px 0;white-space:nowrap}
-.acts{display:flex;flex-direction:column;align-items:flex-end}.acts .call{padding:4px 0}
-.x.conf{width:auto;padding:0 8px;font-size:14px;font-weight:600;color:var(--bad)}
-.rappel{border-left:3px solid var(--bad)}.rappel .btn{min-height:36px;padding:0 12px;font-size:15px;flex:none}
 .addres input{flex:1;border:0;background:none;font-size:17px;padding:6px 0}
 #lb{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:center}
 #lb img{max-width:100%;max-height:100%;object-fit:contain}
@@ -101,7 +98,22 @@ main{padding:8px 16px calc(env(safe-area-inset-bottom) + 80px)}
 .s1{background:#b08a4a26;color:#8a6730}.s3{background:#1d2a3d14;color:var(--nav)}
 .sh b{font-family:"Cinzel",serif;font-weight:500}
 .h{color:#8a6730}
+
+.top .bar span{display:flex;gap:6px}.pdf{font-weight:600}
+.top .seg{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.top .seg::-webkit-scrollbar{display:none}.top .seg button{flex:0 0 auto;padding:0 12px}
+.gres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line)}.gres>div{background:var(--card);padding:10px 14px}.gres small{display:block;color:var(--mute);font-size:13px}.gres b{font-size:17px}
+.gantt{overflow-x:auto;-webkit-overflow-scrolling:touch}.gin{position:relative}
+.gr{display:flex;border-bottom:.5px solid var(--line)}.gr.gh{position:sticky;top:0;z-index:2;background:var(--card)}
+.gn{position:sticky;left:0;z-index:1;flex:0 0 140px;width:140px;background:var(--card);padding:6px 10px;border-right:1px solid var(--line);text-align:left}.gn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gn small{font-size:12px!important}
+.gt{position:relative;flex:none;height:46px;background:repeating-linear-gradient(90deg,transparent 0 120px,#efe6d880 120px 168px)}.gh .gt{height:30px;background:none}
+.gw{position:absolute;top:6px;font-size:11px;color:var(--mute);padding-left:4px;border-left:1px solid var(--line);white-space:nowrap}.gw b{color:var(--ink)}
+.gb{position:absolute;top:10px;height:26px;border:0;border-radius:6px;background:var(--nav);color:#fbf7f0;font-size:12px;font-weight:600;padding:0 6px;white-space:nowrap;overflow:hidden}.gb.fait{background:var(--or)}.gb.retard{background:var(--bad)}
+.gtd{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);opacity:.6}
+.mt{text-align:right;white-space:nowrap}.mt b{font-size:15px}.mt small{font-size:12px!important}
+.d0{background:#1d2a3d14}.d1{background:#b08a4a26;color:#8a6730}.d2{background:#2fa84f22;color:#1f7a3a}.d3{background:#c2410c1f;color:#c2410c}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.acts{display:flex;flex-direction:column;align-items:flex-end}.acts .call{padding:4px 0}.x.conf{width:auto;padding:0 8px;font-size:14px;font-weight:600;color:var(--bad)}.rappel{border-left:3px solid var(--bad)}.rappel .btn{min-height:36px;padding:0 12px;font-size:15px;flex:none}
+a.row{color:inherit;text-decoration:none}.gres{grid-template-columns:1fr 1fr}.gres>div:last-child:nth-child(odd){grid-column:1/-1}.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.seg button{padding:0 4px}
 </style></head><body>
 <p id="st" class="st" hidden></p>
 <div id="app"><p class="empty" id="boot">Chargement…</p></div>
@@ -130,8 +142,8 @@ var __spreadValues = (a, b) => {
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 (function() {
   "use strict";
-  const COLS = ["chantiers", "taches", "intervenants", "journal", "receptions"];
-  const D = { chantiers: [], taches: [], intervenants: [], journal: [], receptions: [] };
+  const COLS = ["chantiers", "taches", "intervenants", "journal", "receptions", "devis"];
+  const D = { chantiers: [], taches: [], intervenants: [], journal: [], receptions: [], devis: [] };
   const S = { view: "list", cid: null, tab: "taches", q: "", done: false, photos: [], edit: null, imp: null };
   const STAT = ["Préparation", "En cours", "Suspendu", "Réceptionné", "Clôturé"];
   const URLS = {};
@@ -169,6 +181,48 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }, ms);
   };
   const standalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const pd = (s) => {
+    const [y, m, d] = String(s).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const ds = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const isWE = (d) => d.getDay() === 0 || d.getDay() === 6;
+  const debutT = (t) => t.debut || t.ech || "";
+  function finT(t) {
+    if (!t.debut) return t.ech || "";
+    const n = Math.max(1, parseInt(t.jours, 10) || 1);
+    const d = pd(t.debut);
+    while (isWE(d)) d.setDate(d.getDate() + 1);
+    let c = 1;
+    while (c < n) {
+      d.setDate(d.getDate() + 1);
+      if (!isWE(d)) c++;
+    }
+    return ds(d);
+  }
+  const isoW = (d) => {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const n = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - n);
+    const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil(((t - y) / 864e5 + 1) / 7);
+  };
+  const num = (v) => {
+    let s = String(v == null ? "" : v).replace(/[\s  €]/g, "");
+    if (s.indexOf(",") > -1) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    const n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  };
+  const money = (v) => {
+    const n = Math.round(num(v) * 100) / 100;
+    const neg = n < 0;
+    const p = Math.abs(n).toFixed(2).split(".");
+    return (neg ? "-" : "") + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + p[1] + " €";
+  };
+  const ttc = (d) => num(d.montant) * (1 + num(d.tva == null || d.tva === "" ? 21 : d.tva) / 100);
+  const LOTS = ["Démolition", "Gros œuvre / maçonnerie", "Toiture / charpente", "Châssis / menuiseries extérieures", "Isolation", "Chauffage", "Ventilation", "Sanitaire", "Électricité", "Plafonnage", "Chapes / sols", "Carrelage", "Menuiseries intérieures", "Peinture / finitions", "Cuisine", "Autre"];
+  const DST = ["Demandé", "Reçu", "Accepté", "Refusé"];
   const ls = { get: (k) => {
     try {
       return localStorage.getItem(k);
@@ -186,7 +240,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return new Promise((res, rej) => {
       let r;
       try {
-        r = indexedDB.open("suivi-chantier", 1);
+        r = indexedDB.open("suivi-chantier", 2);
       } catch (e) {
         return rej(e);
       }
@@ -291,8 +345,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (u) im.src = u;
     });
   }
-  const FC = () => [{ k: "nom", l: "Nom du chantier", req: 1 }, { k: "client", l: "Client" }, { k: "adresse", l: "Adresse" }, { k: "statut", l: "Statut", t: "select", o: STAT.map((s) => [s, s]) }, { k: "debut", l: "Début", t: "date" }, { k: "fin", l: "Fin prévue", t: "date" }, { k: "notes", l: "Notes", t: "area" }];
-  const FT = () => [{ k: "titre", l: "Tâche", req: 1 }, { k: "qui", l: "Intervenant", t: "select", o: [["", "—"], ...D.intervenants.filter((i) => i.cid === S.cid).map((i) => [i.id, i.nom + (i.metier ? " (" + i.metier + ")" : "")])] }, { k: "ech", l: "Échéance", t: "date" }, { k: "note", l: "Remarque", t: "area" }];
+  const FC = () => [{ k: "nom", l: "Nom du chantier", req: 1 }, { k: "client", l: "Client" }, { k: "adresse", l: "Adresse" }, { k: "statut", l: "Statut", t: "select", o: STAT.map((s) => [s, s]) }, { k: "debut", l: "Début", t: "date" }, { k: "fin", l: "Fin prévue", t: "date" }, { k: "budget", l: "Budget du client TVAC (€)", t: "money" }, { k: "notes", l: "Notes", t: "area" }];
+  const FT = () => [{ k: "titre", l: "Tâche", req: 1 }, { k: "qui", l: "Intervenant", t: "select", o: [["", "—"], ...D.intervenants.filter((i) => i.cid === S.cid).map((i) => [i.id, i.nom + (i.metier ? " (" + i.metier + ")" : "")])] }, { k: "lot", l: "Lot / devis lié", t: "select", o: [["", "—"], ...D.devis.filter((d) => d.cid === S.cid).map((d) => [d.id, (d.lot || "Lot") + " — " + (d.entreprise || "")])] }, { k: "debut", l: "Début", t: "date" }, { k: "jours", l: "Durée (jours ouvrables)", t: "number" }, { k: "note", l: "Remarque", t: "area" }];
+  const FD = () => [{ k: "lot", l: "Lot", t: "select", o: LOTS.map((x) => [x, x]) }, { k: "entreprise", l: "Entreprise", req: 1, dl: D.intervenants.filter((i) => i.cid === S.cid).map((i) => i.societe || i.nom) }, { k: "ref", l: "N° ou référence du devis" }, { k: "montant", l: "Montant HTVA (€)", t: "money" }, { k: "tva", l: "TVA", t: "select", o: [["6", "6 % (logement de plus de 10 ans)"], ["21", "21 %"], ["0", "0 % (autoliquidation)"]] }, { k: "statut", l: "Statut", t: "select", o: DST.map((x) => [x, x]) }, { k: "date", l: "Date du devis", t: "date" }, { k: "note", l: "Remarque", t: "area" }];
   const FJ = [{ k: "date", l: "Date", t: "date" }, { k: "meteo", l: "Météo / présents" }, { k: "texte", l: "Avancement, livraisons, incidents", t: "area" }, { k: "photos", t: "photos" }];
   const FI = [{ k: "nom", l: "Nom", req: 1 }, { k: "metier", l: "Métier" }, { k: "societe", l: "Société" }, { k: "tel", l: "Téléphone", t: "tel" }, { k: "email", l: "E-mail", t: "email" }, { k: "note", l: "Remarque", t: "area" }];
   const FR = [{ k: "date", l: "Date de la réception", t: "date" }, { k: "statut", l: "Statut", t: "select", o: [["Prévue", "Prévue"], ["Réalisée", "Réalisée"], ["Refusée", "Refusée"]] }, { k: "presents", l: "Présents" }, { k: "notes", l: "Remarques", t: "area" }];
@@ -312,16 +367,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     hydrate();
   }
   const JOUR = 864e5;
-  const lastB = () => +(ls.get("lastBackup") || 0);
-  const lastChange = () => Math.max(0, ...COLS.flatMap((c) => D[c].map((x) => x.maj || 0)));
+  const lastB = () => parseInt(ls.get("lastBackup"), 10) || 0;
+  const lastChange = () => COLS.reduce((m, c) => D[c].reduce((n, x) => Math.max(n, x.maj || 0), m), 0);
   const dateB = (t) => new Date(t).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
   function rappel() {
     if (!D.chantiers.length) return "";
     const b = lastB();
     if (b && (Date.now() - b < 7 * JOUR || lastChange() <= b)) return "";
-    const n = b ? Math.floor((Date.now() - b) / JOUR) : 0;
-    const txt = b ? "Dernière sauvegarde il y a " + n + " jours, et des données ont changé depuis." : "Aucune sauvegarde faite sur ce téléphone.";
-    return '<div class="tip rappel"><div class="grow"><b>Pensez à sauvegarder</b><br>'.concat(txt, ' Si le téléphone est perdu, les données sont perdues.</div><button class="btn" data-a="exp">Sauvegarder</button></div>');
+    return '<div class="tip rappel"><div class="grow"><b>'.concat(b ? "Pensez à sauvegarder" : "Aucune sauvegarde", "</b><br>").concat(b ? "Dernière sauvegarde le " + esc(dateB(b)) + ". Vos données ont changé depuis." : "Vos chantiers ne sont que sur ce téléphone. Exportez une sauvegarde pour ne rien perdre.", '</div><button class="btn" data-a="exp">Sauvegarder</button></div>');
   }
   function tip() {
     return tipInst() + rappel();
@@ -345,23 +398,59 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   function detail() {
     const c = cur();
-    const tabs = [["taches", "Tâches"], ["journal", "Journal"], ["equipe", "Équipe"], ["reception", "Réception"]];
-    const add = { taches: ["newT", "Nouvelle tâche"], journal: ["newJ", "Nouvelle entrée"], equipe: ["newI", "Nouvel intervenant"] }[S.tab];
+    const tabs = [["taches", "Tâches"], ["planning", "Planning"], ["devis", "Devis"], ["journal", "Journal"], ["equipe", "Équipe"], ["reception", "Réception"]];
+    const add = { taches: ["newT", "Nouvelle tâche"], planning: ["newT", "Nouvelle tâche"], devis: ["newD", "Nouveau devis"], journal: ["newJ", "Nouvelle entrée"], equipe: ["newI", "Nouvel intervenant"] }[S.tab];
     const meta = [c.client, c.adresse].filter(Boolean).map(esc).join(" · ");
     const dates = [c.debut ? "Début " + fmt(c.debut) : "", c.fin ? "Fin prévue " + fmt(c.fin) : ""].filter(Boolean).join(" · ");
-    const body = { taches: vT, journal: vJ, equipe: vE, reception: vR }[S.tab](c);
-    return '<header class="top"><div class="bar"><button class="lnk" data-a="back">‹ Chantiers</button><button class="lnk" data-a="editC">Modifier</button></div><h1>'.concat(esc(c.nom), "</h1>").concat(meta ? '<p class="meta">'.concat(meta, "</p>") : "", '<p class="meta"><span class="pill s').concat(STAT.indexOf(c.statut), '">').concat(esc(c.statut), "</span>").concat(dates, "</p>").concat(c.notes ? '<p class="notes">'.concat(esc(c.notes), "</p>") : "", '<div class="seg">').concat(tabs.map(([k, l]) => '<button class="'.concat(S.tab === k ? "on" : "", '" data-a="tab" data-id="').concat(k, '">').concat(l, "</button>")).join(""), "</div></header><main>").concat(add ? '<button class="btn add" data-a="'.concat(add[0], '">+ ').concat(add[1], "</button>") : "").concat(body, "</main>");
+    const body = { taches: vT, planning: vP, devis: vD, journal: vJ, equipe: vE, reception: vR }[S.tab](c);
+    return '<header class="top"><div class="bar"><button class="lnk" data-a="back">‹ Chantiers</button><span><button class="lnk pdf" data-a="pdf">Rapport PDF</button><button class="lnk" data-a="editC">Modifier</button></span></div><h1>'.concat(esc(c.nom), "</h1>").concat(meta ? '<p class="meta">'.concat(meta, "</p>") : "", '<p class="meta"><span class="pill s').concat(STAT.indexOf(c.statut), '">').concat(esc(c.statut), "</span>").concat(dates, "</p>").concat(c.notes ? '<p class="notes">'.concat(esc(c.notes), "</p>") : "", '<div class="seg">').concat(tabs.map(([k, l]) => '<button class="'.concat(S.tab === k ? "on" : "", '" data-a="tab" data-id="').concat(k, '">').concat(l, "</button>")).join(""), "</div></header><main>").concat(add ? '<button class="btn add" data-a="'.concat(add[0], '">+ ').concat(add[1], "</button>") : "").concat(body, "</main>");
   }
   function vT(c) {
     const t = D.taches.filter((x) => x.cid === c.id);
     if (!t.length) return empty("Aucune tâche pour ce chantier.");
-    const o = t.filter((x) => !x.fait).sort((a, b) => (a.ech || "9999").localeCompare(b.ech || "9999")), d = t.filter((x) => x.fait);
+    const o = t.filter((x) => !x.fait).sort((a, b) => (debutT(a) || "9999").localeCompare(debutT(b) || "9999")), d = t.filter((x) => x.fait);
     const row = (x) => {
-      const late = !x.fait && x.ech && x.ech < today(), w = find("intervenants", x.qui);
-      const sub = [w ? esc(w.nom) : "", x.ech ? '<span class="'.concat(late ? "late" : "", '">').concat(late ? "En retard · " : "").concat(fmt(x.ech), "</span>") : ""].filter(Boolean).join(" · ");
+      const f = finT(x), late = !x.fait && f && f < today(), w = find("intervenants", x.qui), dv = find("devis", x.lot);
+      const per = x.debut ? fmt(x.debut) + (f && f !== x.debut ? " → " + fmt(f) : "") + " · " + (parseInt(x.jours, 10) || 1) + " j" : x.ech ? fmt(x.ech) : "";
+      const sub = [w ? esc(w.nom) : "", dv ? esc(dv.lot) : "", per ? '<span class="'.concat(late ? "late" : "", '">').concat(late ? "En retard · " : "").concat(per, "</span>") : ""].filter(Boolean).join(" · ");
       return '<div class="row"><button class="chk'.concat(x.fait ? " on" : "", '" data-a="tog" data-id="').concat(esc(x.id), '" aria-label="').concat(x.fait ? "Rouvrir la tâche" : "Marquer comme faite", '"></button><button class="grow txt" data-a="editT" data-id="').concat(esc(x.id), '"><b class="').concat(x.fait ? "strike" : "", '">').concat(esc(x.titre), "</b>").concat(sub ? "<small>".concat(sub, "</small>") : "", "</button></div>");
     };
     return (o.length ? '<div class="grp">'.concat(o.map(row).join(""), "</div>") : empty("Toutes les tâches sont faites.")) + (d.length ? '<button class="lnk" data-a="done">'.concat(S.done ? "Masquer" : "Afficher", " les tâches faites (").concat(d.length, ")</button>").concat(S.done ? '<div class="grp">'.concat(d.map(row).join(""), "</div>") : "") : "");
+  }
+  function vP(c) {
+    const all = D.taches.filter((x) => x.cid === c.id);
+    const t = all.filter((x) => debutT(x)).map((x) => ({ x, d0: debutT(x), d1: finT(x) || debutT(x) })).sort((a2, b2) => a2.d0.localeCompare(b2.d0));
+    const sans = all.length - t.length;
+    if (!t.length) return empty("Donnez une date de début et un nombre de jours à vos tâches : elles apparaîtront ici sous forme de barres.");
+    const a = pd(t[0].d0), b = pd(t.reduce((m, y) => y.d1 > m ? y.d1 : m, t[0].d1));
+    a.setDate(a.getDate() - (a.getDay() + 6) % 7);
+    b.setDate(b.getDate() + 6 - (b.getDay() + 6) % 7);
+    const days = Math.round((b - a) / 864e5) + 1, DW = 24, W = days * DW, off = (s) => Math.round((pd(s) - a) / 864e5), tod = off(today());
+    let head = "";
+    for (let i = 0; i < days; i += 7) {
+      const d = new Date(a);
+      d.setDate(d.getDate() + i);
+      head += '<div class="gw" style="left:'.concat(i * DW, "px;width:").concat(7 * DW, 'px"><b>S').concat(isoW(d), "</b> ").concat(String(d.getDate()).padStart(2, "0"), "/").concat(String(d.getMonth() + 1).padStart(2, "0"), "</div>");
+    }
+    const line = tod >= 0 && tod < days ? '<i class="gtd" style="left:'.concat(tod * DW + DW / 2, 'px"></i>') : "";
+    const rows = t.map(({ x, d0, d1 }) => {
+      const f = finT(x), late = !x.fait && f && f < today(), w = find("intervenants", x.qui);
+      const L = off(d0) * DW, Wd = (off(d1) - off(d0) + 1) * DW;
+      return '<div class="gr"><button class="gn txt" data-a="editT" data-id="'.concat(esc(x.id), '"><b class="').concat(x.fait ? "strike" : "", '">').concat(esc(x.titre), "</b><small>").concat(w ? esc(w.nom) : "&nbsp;", '</small></button><div class="gt" style="width:').concat(W, 'px">').concat(line, '<button class="gb').concat(x.fait ? " fait" : "").concat(late ? " retard" : "", '" data-a="editT" data-id="').concat(esc(x.id), '" style="left:').concat(L, "px;width:").concat(Wd - 2, 'px">').concat(x.debut ? (parseInt(x.jours, 10) || 1) + " j" : "", "</button></div></div>");
+    }).join("");
+    const fin = t.reduce((m, y) => y.d1 > m ? y.d1 : m, t[0].d1);
+    return '<div class="grp gres"><div><small>Début</small><b>'.concat(fmt(t[0].d0), "</b></div><div><small>Fin prévue</small><b>").concat(fmt(fin), "</b></div><div><small>Tâches planifiées</small><b>").concat(t.length, '</b></div></div>\n  <div class="grp gantt"><div class="gin" style="width:').concat(W + 140, 'px"><div class="gr gh"><div class="gn"></div><div class="gt" style="width:').concat(W, 'px">').concat(head, "</div></div>").concat(rows, '</div></div>\n  <p class="foot">Barres : bleu = à faire · or = fait · rouge = en retard. Les week-ends ne sont pas comptés dans les jours.').concat(sans ? " ".concat(sans, " tâche").concat(sans > 1 ? "s" : "", " sans date n’apparaî").concat(sans > 1 ? "ssent" : "t", " pas.") : "", "</p>");
+  }
+  function vD(c) {
+    const L = D.devis.filter((x) => x.cid === c.id).sort((a, b) => LOTS.indexOf(a.lot) - LOTS.indexOf(b.lot));
+    const acc = L.filter((x) => x.statut === "Accepté"), ht = acc.reduce((s, x) => s + num(x.montant), 0), tc = acc.reduce((s, x) => s + ttc(x), 0);
+    const att = L.filter((x) => x.statut === "Demandé" || x.statut === "Reçu").length, bud = num(c.budget);
+    const res = '<div class="grp gres dres"><div><small>Accepté HTVA</small><b>'.concat(money(ht), "</b></div><div><small>Accepté TVAC</small><b>").concat(money(tc), "</b></div>").concat(bud ? "<div><small>Budget client</small><b>".concat(money(bud), "</b></div><div><small>").concat(bud - tc >= 0 ? "Marge restante" : "Dépassement", '</small><b class="').concat(bud - tc < 0 ? "late" : "", '">').concat(money(Math.abs(bud - tc)), "</b></div>") : "", "<div><small>En attente</small><b>").concat(att, " devis</b></div></div>");
+    if (!L.length) return res + empty("Ajoutez les devis reçus ou demandés, par lot. Les devis acceptés alimentent le budget et peuvent être liés aux tâches du planning.");
+    return res + '<div class="grp">'.concat(L.map((x) => {
+      const n = D.taches.filter((t) => t.lot === x.id).length;
+      return '<button class="row" data-a="editD" data-id="'.concat(esc(x.id), '"><div class="grow"><b>').concat(esc(x.lot || "Lot"), "</b><small>").concat(esc(x.entreprise || "")).concat(x.ref ? " · " + esc(x.ref) : "").concat(n ? " · " + n + " tâche" + (n > 1 ? "s" : "") : "", '</small></div><div class="mt"><b>').concat(money(x.montant), "</b><small>HTVA · TVA ").concat(esc(x.tva == null || x.tva === "" ? "21" : x.tva), ' %</small></div><span class="pill d').concat(DST.indexOf(x.statut), '">').concat(esc(x.statut || ""), "</span></button>");
+    }).join(""), "</div>");
   }
   function vJ(c) {
     const j = D.journal.filter((x) => x.cid === c.id).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.cree || 0) - (a.cree || 0));
@@ -387,7 +476,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (f.t === "select") return '<label class="f"><span>'.concat(f.l, '</span><select name="').concat(f.k, '">').concat(f.o.map(([a, b]) => '<option value="'.concat(esc(a), '"').concat(a === (v != null ? v : "") ? " selected" : "", ">").concat(esc(b), "</option>")).join(""), "</select></label>");
     if (f.t === "area") return '<label class="f"><span>'.concat(f.l, '</span><textarea name="').concat(f.k, '" rows="4">').concat(esc(v), "</textarea></label>");
     if (f.t === "photos") return '<div class="f"><span class="lab">Photos</span><div class="ph" id="pv"></div><label class="btn up">Prendre ou ajouter des photos<input id="pf" type="file" accept="image/*" multiple hidden></label><small id="pst" class="mute"></small></div>';
-    return '<label class="f"><span>'.concat(f.l).concat(f.req ? " *" : "", '</span><input name="').concat(f.k, '" type="').concat(f.t || "text", '" value="').concat(esc(v), '" autocomplete="off"></label>');
+    if (f.t === "money") return '<label class="f"><span>'.concat(f.l, '</span><input name="').concat(f.k, '" type="text" inputmode="decimal" value="').concat(esc(v), '" autocomplete="off" placeholder="0,00"></label>');
+    if (f.t === "number") return '<label class="f"><span>'.concat(f.l, '</span><input name="').concat(f.k, '" type="number" inputmode="numeric" min="1" step="1" value="').concat(esc(v), '" autocomplete="off"></label>');
+    const dl = f.dl && f.dl.length ? '<datalist id="dl_'.concat(f.k, '">').concat(f.dl.map((x) => '<option value="'.concat(esc(x), '">')).join(""), "</datalist>") : "";
+    return '<label class="f"><span>'.concat(f.l).concat(f.req ? " *" : "", '</span><input name="').concat(f.k, '" type="').concat(f.t || "text", '" value="').concat(esc(v), '" autocomplete="off"').concat(dl ? ' list="dl_'.concat(f.k, '"') : "", ">").concat(dl, "</label>");
   }
   function sheet(title, fields, obj, col) {
     S.edit = { fields, obj, col };
@@ -417,7 +509,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const nPh = D.journal.reduce((n, j) => n + (j.photos || []).length, 0);
     S.edit = null;
     const el = $("sheet");
-    el.innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Réglages</b><button class="lnk strong" data-a="close">OK</button></div>\n  <h2 class="h">Sauvegarde</h2><div class="grp"><button class="row" data-a="exp"><div class="grow"><b>Exporter une sauvegarde</b><small>Un fichier avec tous les chantiers et les photos, à garder dans Fichiers, iCloud ou à vous envoyer par e-mail.</small></div><span class="chev">›</span></button><label class="row"><div class="grow"><b>Restaurer une sauvegarde</b><small>Remplace les données de ce téléphone par celles du fichier.</small></div><span class="chev">›</span><input id="imp" type="file" accept=".json,application/json" hidden></label></div><div id="impc"></div>\n  <h2 class="h">Sur ce téléphone</h2><div class="grp"><div class="row"><div class="grow"><small>'.concat(D.chantiers.length, " chantier").concat(D.chantiers.length > 1 ? "s" : "", ", ").concat(nPh, " photo").concat(nPh > 1 ? "s" : "", '. Les données restent uniquement sur cet appareil : faites une sauvegarde régulièrement.</small><small id="lastb" class="tiny">').concat(lastB() ? "Dernière sauvegarde : le " + dateB(lastB()) + "." : "Aucune sauvegarde faite sur ce téléphone.", '</small></div></div></div>\n  <p class="foot" style="margin-top:0">Suivi de chantier · version 1.2</p></div>');
+    el.innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Réglages</b><button class="lnk strong" data-a="close">OK</button></div>\n  <h2 class="h">Sauvegarde</h2><div class="grp"><button class="row" data-a="exp"><div class="grow"><b>Exporter une sauvegarde</b><small>Un fichier avec tous les chantiers et les photos, à garder dans Fichiers, iCloud ou à vous envoyer par e-mail.</small></div><span class="chev">›</span></button><label class="row"><div class="grow"><b>Restaurer une sauvegarde</b><small>Remplace les données de ce téléphone par celles du fichier.</small></div><span class="chev">›</span><input id="imp" type="file" accept=".json,application/json" hidden></label></div><div id="impc"></div>\n  <h2 class="h">Sur ce téléphone</h2><div class="grp"><div class="row"><div class="grow"><small>'.concat(D.chantiers.length, " chantier").concat(D.chantiers.length > 1 ? "s" : "", ", ").concat(nPh, " photo").concat(nPh > 1 ? "s" : "", '. Les données restent uniquement sur cet appareil : faites une sauvegarde régulièrement.</small></div></div></div>\n  <p class="foot" style="margin-top:0"><small id="lastb">').concat(lastB() ? "Dernière sauvegarde : le " + esc(dateB(lastB())) + "." : "Aucune sauvegarde faite sur ce téléphone.", "</small><br>Suivi de chantier · version 3.2</p></div>");
     el.hidden = false;
   }
   function save(col, o) {
@@ -462,9 +554,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const file = new File([JSON.stringify({ app: "suivi-chantier", v: 1, date: (/* @__PURE__ */ new Date()).toISOString(), data: D, photos })], name, { type: "application/json" });
       setSt("");
       const ok = () => {
-        ls.set("lastBackup", String(Date.now()));
-        const lb = $("lastb");
-        if (lb) lb.textContent = "Dernière sauvegarde : le " + dateB(lastB()) + ".";
+        const n = Date.now();
+        ls.set("lastBackup", String(n));
+        const e = $("lastb");
+        if (e) e.textContent = "Dernière sauvegarde : le " + dateB(n) + ".";
         if (S.view === "list" && $("lst")) $("lst").innerHTML = tip() + listItems();
       };
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -476,7 +569,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           if (e.name === "AbortError") return;
         }
       }
-      ok();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(file);
       a.download = name;
@@ -486,6 +578,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         URL.revokeObjectURL(a.href);
         a.remove();
       }, 5e3);
+      ok();
     } catch (e) {
       setSt("La sauvegarde a échoué.", 4e3);
     }
@@ -517,6 +610,357 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       setSt("Ce fichier n’est pas une sauvegarde valide.", 4e3);
     }
   }
+  const loadJS = (src) => new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = res;
+    s.onerror = () => rej(new Error("Bibliothèque PDF introuvable"));
+    document.head.append(s);
+  });
+  async function libsPDF() {
+    if (!window.jspdf) await loadJS("lib/jspdf.umd.min.js");
+    if (!window.jspdf.jsPDF.API.autoTable) await loadJS("lib/jspdf.plugin.autotable.min.js");
+  }
+  const W1252 = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+  const T = (s) => String(s == null ? "" : s).replace(/ ?[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[️‍]/g, "").replace(/[    ]/g, " ").replace(/→/g, "->").replace(/[‐‑]/g, "-").replace(/[^\n\r\t\x20-\x7E\xA0-\xFF]/g, (ch) => W1252.indexOf(ch) > -1 ? ch : "");
+  const loadImg = (u) => new Promise((r, j) => {
+    const i = new Image();
+    i.onload = () => r(i);
+    i.onerror = () => j(new Error("image"));
+    i.src = u;
+  });
+  async function imgPDF(blob, max) {
+    const u = URL.createObjectURL(blob);
+    try {
+      const im = await loadImg(u);
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(im.naturalWidth * k));
+      cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = cv.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(im, 0, 0, cv.width, cv.height);
+      return { d: cv.toDataURL("image/jpeg", 0.8), w: cv.width, h: cv.height };
+    } finally {
+      URL.revokeObjectURL(u);
+    }
+  }
+  async function rapport(c) {
+    if (!c || S.busyPdf) return;
+    S.busyPdf = true;
+    try {
+      setSt("Préparation du rapport PDF…");
+      await libsPDF();
+      const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+      const PW = 210, PH = 297, M = 15, CW = PW - 2 * M, BOT = PH - 18;
+      const NAV = [29, 42, 61], OR = [176, 138, 74], INK = [31, 40, 54], MUTE = [106, 113, 128], BEI = [247, 242, 234], BAD = [194, 65, 12], LINE = [230, 220, 203];
+      let y = 0;
+      const txt = (s, x, yy, o) => doc.text(T(s), x, yy, o);
+      const ensure = (h) => {
+        if (y + h > BOT) {
+          doc.addPage();
+          y = M + 4;
+          return true;
+        }
+        return false;
+      };
+      const font = (st, sz, col) => {
+        doc.setFont("helvetica", st || "normal");
+        doc.setFontSize(sz || 10);
+        doc.setTextColor(...col || INK);
+      };
+      const h2 = (t) => {
+        if (y > M + 10) y += 4;
+        ensure(20);
+        font("bold", 13, NAV);
+        txt(t, M, y);
+        y += 2;
+        doc.setDrawColor(...OR);
+        doc.setLineWidth(0.6);
+        doc.line(M, y, M + CW, y);
+        y += 6;
+        font();
+      };
+      const para = (s, sz, col, st) => {
+        font(st, sz || 10, col);
+        const lh = (sz || 10) * 0.45;
+        for (const l of doc.splitTextToSize(T(s), CW)) {
+          ensure(lh + 1);
+          txt(l, M, y);
+          y += lh;
+        }
+        y += 1.5;
+      };
+      const rows = (R) => R.map((r) => r.map((v) => typeof v === "object" && v ? Object.assign({}, v, { content: T(v.content) }) : T(v)));
+      const table = (o) => {
+        if (o.body) o.body = rows(o.body);
+        if (o.head) o.head = rows(o.head);
+        if (o.foot) o.foot = rows(o.foot);
+        doc.autoTable(Object.assign({ startY: y, margin: { left: M, right: M, top: M + 4, bottom: 20 }, theme: "grid", showFoot: "lastPage", styles: { font: "helvetica", fontSize: 8.5, cellPadding: 1.6, textColor: INK, lineColor: LINE, lineWidth: 0.2, overflow: "linebreak" }, headStyles: { fillColor: NAV, textColor: 255, fontStyle: "bold" }, footStyles: { fillColor: BEI, textColor: INK, fontStyle: "bold" }, alternateRowStyles: { fillColor: [252, 250, 246] } }, o));
+        y = doc.lastAutoTable.finalY + 6;
+      };
+      const T_ = D.taches.filter((x) => x.cid === c.id), Dv = D.devis.filter((x) => x.cid === c.id).sort((a, b) => LOTS.indexOf(a.lot) - LOTS.indexOf(b.lot)), J = D.journal.filter((x) => x.cid === c.id).sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.cree || 0) - (b.cree || 0)), I = D.intervenants.filter((x) => x.cid === c.id).sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
+      const late = (x) => {
+        const f = finT(x);
+        return !x.fait && f && f < today();
+      };
+      const acc = Dv.filter((x) => x.statut === "Accepté"), ht = acc.reduce((s, x) => s + num(x.montant), 0), tc = acc.reduce((s, x) => s + ttc(x), 0), bud = num(c.budget);
+      const REC = [["prov", "Réception provisoire"], ["def", "Réception définitive"]].map(([k, l]) => ({ k, l, r: find("receptions", c.id + "-" + k) || {} }));
+      const res = REC.flatMap((o) => o.r.reserves || []);
+      const nPh = J.reduce((n2, j) => n2 + (j.photos || []).length, 0);
+      doc.setFillColor(...NAV);
+      doc.rect(0, 0, PW, 34, "F");
+      doc.setFillColor(...OR);
+      doc.rect(0, 34, PW, 1.2, "F");
+      try {
+        const lg = await b2d(await (await fetch("logo.png")).blob()), im = await loadImg(lg), lw = Math.min(80, 17 * im.naturalWidth / im.naturalHeight);
+        doc.addImage(lg, "PNG", M, 8.5, lw, lw * im.naturalHeight / im.naturalWidth);
+      } catch (e) {
+      }
+      doc.setFont("times", "bold");
+      doc.setFontSize(17);
+      doc.setTextColor(...OR);
+      txt("RAPPORT DE CHANTIER", PW - M, 16, { align: "right" });
+      font("normal", 9, [232, 220, 200]);
+      txt("ML Design & Construct · édité le " + fmtLong(today()), PW - M, 23, { align: "right" });
+      y = 48;
+      doc.setFont("times", "bold");
+      doc.setFontSize(21);
+      doc.setTextColor(...NAV);
+      for (const l of doc.splitTextToSize(T(c.nom), CW)) {
+        txt(l, M, y);
+        y += 8.5;
+      }
+      y += 1;
+      const info = [["Client", c.client], ["Adresse", c.adresse], ["Statut", c.statut], ["Début", c.debut ? fmt(c.debut) : ""], ["Fin prévue", c.fin ? fmt(c.fin) : ""], ["Budget client TVAC", bud ? money(bud) : ""]].filter((r) => r[1]);
+      if (info.length) table({ theme: "plain", body: info, styles: { font: "helvetica", fontSize: 10, cellPadding: { top: 1, bottom: 1, left: 0, right: 2 }, textColor: INK }, columnStyles: { 0: { cellWidth: 42, textColor: MUTE } }, alternateRowStyles: {} });
+      if (c.notes) para(c.notes, 9.5, MUTE);
+      h2("Résumé");
+      const fin = T_.reduce((m, x) => {
+        const f = finT(x);
+        return f > m ? f : m;
+      }, "");
+      const cards = [["Tâches faites", T_.filter((x) => x.fait).length + " / " + T_.length], ["En retard", String(T_.filter(late).length), T_.some(late)], ["Fin planifiée", fin ? fmt(fin) : "—"], ["Devis en attente", String(Dv.filter((x) => x.statut === "Demandé" || x.statut === "Reçu").length)], ["Accepté TVAC", money(tc)], [bud ? bud - tc >= 0 ? "Marge restante" : "Dépassement" : "Budget client", bud ? money(Math.abs(bud - tc)) : "—", bud && bud - tc < 0], ["Réserves à lever", res.filter((x) => !x.levee).length + " / " + res.length], ["Journal · " + nPh + " photo" + (nPh > 1 ? "s" : ""), J.length + " entrée" + (J.length > 1 ? "s" : "")]];
+      const cw = (CW - 9) / 4, ch = 17;
+      ensure(ch * 2 + 4);
+      cards.forEach(([l, v, bad], i) => {
+        const x = M + i % 4 * (cw + 3), yy = y + Math.floor(i / 4) * (ch + 3);
+        doc.setFillColor(...BEI);
+        doc.roundedRect(x, yy, cw, ch, 1.5, 1.5, "F");
+        font("normal", 8, MUTE);
+        txt(l, x + 3, yy + 6);
+        font("bold", 11, bad ? BAD : NAV);
+        txt(doc.splitTextToSize(T(v), cw - 5)[0], x + 3, yy + 13);
+      });
+      y += ch * 2 + 3 + 4;
+      font();
+      h2("Planning");
+      const tt = T_.filter((x) => debutT(x)).map((x) => ({ x, d0: debutT(x), d1: finT(x) || debutT(x) })).sort((a, b) => a.d0.localeCompare(b.d0));
+      if (!tt.length) para("Aucune tâche datée pour ce chantier.", 10, MUTE);
+      else {
+        const a = pd(tt[0].d0), b = pd(tt.reduce((m, o) => o.d1 > m ? o.d1 : m, tt[0].d1));
+        a.setDate(a.getDate() - (a.getDay() + 6) % 7);
+        b.setDate(b.getDate() + 6 - (b.getDay() + 6) % 7);
+        const days = Math.round((b - a) / 864e5) + 1, LW = 50, GX = M + LW, GW = CW - LW, dw = GW / days, RH = 6.5, HH = 7, off = (s) => Math.round((pd(s) - a) / 864e5), tod = off(today());
+        const head = () => {
+          doc.setFillColor(...NAV);
+          doc.rect(M, y, CW, HH, "F");
+          font("bold", 7, [255, 255, 255]);
+          txt("Tâche", M + 1.5, y + 4.7);
+          for (let i = 0; i < days; i += 7) {
+            const d = new Date(a);
+            d.setDate(d.getDate() + i);
+            const x = GX + i * dw, w = 7 * dw;
+            const lab = w > 13 ? "S" + isoW(d) + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") : w > 6 ? "S" + isoW(d) : "";
+            if (lab) txt(lab, x + 1, y + 4.7);
+            doc.setDrawColor(80, 95, 115);
+            doc.setLineWidth(0.2);
+            doc.line(x, y, x, y + HH);
+          }
+          y += HH;
+        };
+        ensure(HH + RH * 2);
+        head();
+        for (const { x, d0, d1 } of tt) {
+          if (ensure(RH)) head();
+          for (let i = 0; i < days; i++) {
+            const d = new Date(a);
+            d.setDate(d.getDate() + i);
+            if (isWE(d)) {
+              doc.setFillColor(...BEI);
+              doc.rect(GX + i * dw, y, dw, RH, "F");
+            }
+          }
+          for (let i = 7; i < days; i += 7) {
+            doc.setDrawColor(...LINE);
+            doc.setLineWidth(0.2);
+            doc.line(GX + i * dw, y, GX + i * dw, y + RH);
+          }
+          if (tod >= 0 && tod < days) {
+            doc.setDrawColor(...BAD);
+            doc.setLineWidth(0.4);
+            doc.line(GX + (tod + 0.5) * dw, y, GX + (tod + 0.5) * dw, y + RH);
+          }
+          font(x.fait ? "normal" : "bold", 8, x.fait ? MUTE : INK);
+          const tl = doc.splitTextToSize(T(x.titre), LW - 5);
+          txt(tl[0] + (tl.length > 1 ? "…" : ""), M + 1.5, y + 4.3);
+          const bx = GX + off(d0) * dw + 0.3, bw = Math.max(0.8, (off(d1) - off(d0) + 1) * dw - 0.6);
+          doc.setFillColor(...x.fait ? OR : late(x) ? BAD : NAV);
+          doc.roundedRect(bx, y + 1.3, bw, RH - 2.6, 0.8, 0.8, "F");
+          if (x.debut && bw > 6) {
+            font("bold", 6.5, [255, 255, 255]);
+            txt((parseInt(x.jours, 10) || 1) + " j", bx + bw / 2, y + 4.2, { align: "center" });
+          }
+          doc.setDrawColor(...LINE);
+          doc.setLineWidth(0.2);
+          doc.line(M, y + RH, M + CW, y + RH);
+          y += RH;
+        }
+        y += 3;
+        ensure(6);
+        let lx = M;
+        font("normal", 8, MUTE);
+        for (const [col, l] of [[NAV, "À faire"], [OR, "Fait"], [BAD, "En retard"]]) {
+          doc.setFillColor(...col);
+          doc.rect(lx, y - 2.6, 3.2, 3.2, "F");
+          txt(l, lx + 4.5, y);
+          lx += doc.getTextWidth(T(l)) + 11;
+        }
+        txt("Week-ends grisés · ligne rouge = aujourd’hui · durées en jours ouvrables", lx + 2, y);
+        y += 7;
+      }
+      if (T_.length) {
+        const o = [...T_].sort((p, q) => (debutT(p) || "9999").localeCompare(debutT(q) || "9999"));
+        ensure(20);
+        table({
+          head: [["Tâche", "Intervenant", "Lot", "Début", "Fin", "Jours", "État"]],
+          body: o.map((x) => {
+            const w = find("intervenants", x.qui), dv = find("devis", x.lot), f = finT(x);
+            return [x.titre + (x.note ? "\n" + x.note : ""), w ? w.nom : "", dv ? dv.lot : "", debutT(x) ? fmt(debutT(x)) : "", f ? fmt(f) : "", x.debut ? String(parseInt(x.jours, 10) || 1) : "", x.fait ? "Fait" : late(x) ? "En retard" : "À faire"];
+          }),
+          columnStyles: { 0: { cellWidth: 50 }, 3: { cellWidth: 18 }, 4: { cellWidth: 18 }, 5: { cellWidth: 12, halign: "center" }, 6: { cellWidth: 18 } },
+          didParseCell: (d) => {
+            if (d.section === "body" && d.column.index === 6 && d.cell.raw === "En retard") d.cell.styles.textColor = BAD;
+          }
+        });
+      }
+      h2("Devis et budget");
+      if (!Dv.length) para("Aucun devis enregistré.", 10, MUTE);
+      else table({
+        head: [["Lot", "Entreprise", "Réf.", "HTVA", "TVA", "TVAC", "Statut"]],
+        body: Dv.map((x) => {
+          const tv = x.tva == null || x.tva === "" ? "21" : x.tva;
+          return [x.lot || "", x.entreprise || "", x.ref || "", money(x.montant), tv + " %", money(ttc(x)), x.statut || ""];
+        }),
+        foot: [[{ content: "Total des devis acceptés", colSpan: 3 }, money(ht), "", money(tc), ""]],
+        columnStyles: { 3: { halign: "right" }, 4: { halign: "center", cellWidth: 13 }, 5: { halign: "right" }, 6: { cellWidth: 20 } },
+        didParseCell: (d) => {
+          if (d.section === "foot" && (d.column.index === 3 || d.column.index === 5)) d.cell.styles.halign = "right";
+          if (d.section === "body" && d.column.index === 6 && d.cell.raw === "Refusé") d.cell.styles.textColor = MUTE;
+        }
+      });
+      if (bud) {
+        ensure(8);
+        font("normal", 10);
+        txt("Budget du client TVAC : " + money(bud), M, y);
+        font("bold", 10, bud - tc < 0 ? BAD : NAV);
+        txt((bud - tc >= 0 ? "Marge restante : " : "Dépassement : ") + money(Math.abs(bud - tc)), M + CW, y, { align: "right" });
+        y += 7;
+        font();
+      }
+      h2("Journal de chantier");
+      if (!J.length) para("Aucune entrée dans le journal.", 10, MUTE);
+      for (const j of J) {
+        ensure(14);
+        font("bold", 10.5, NAV);
+        const dl = fmtLong(j.date);
+        txt(dl.charAt(0).toUpperCase() + dl.slice(1), M, y);
+        if (j.meteo) {
+          const w = doc.getTextWidth(T(dl));
+          font("normal", 9, MUTE);
+          txt(doc.splitTextToSize(T(j.meteo), CW - w - 20)[0] || "", M + CW, y, { align: "right" });
+        }
+        y += 5.5;
+        if (j.texte) para(j.texte, 9.5);
+        const ph = j.photos || [], PWd = (CW - 4) / 2, MAXH = 68;
+        for (let i = 0; i < ph.length; i += 2) {
+          const pics = [];
+          for (const id of ph.slice(i, i + 2)) {
+            try {
+              const b = await getPhoto(id);
+              if (b) pics.push(await imgPDF(b, 1e3));
+            } catch (e) {
+            }
+          }
+          if (!pics.length) continue;
+          const dims = pics.map((p) => {
+            let w = PWd, h = w * p.h / p.w;
+            if (h > MAXH) {
+              h = MAXH;
+              w = h * p.w / p.h;
+            }
+            return { w, h };
+          }), rh = Math.max(...dims.map((d) => d.h));
+          ensure(rh + 3);
+          pics.forEach((p, k) => {
+            doc.addImage(p.d, "JPEG", M + k * (PWd + 4) + (PWd - dims[k].w) / 2, y, dims[k].w, dims[k].h);
+          });
+          y += rh + 3;
+        }
+        doc.setDrawColor(...LINE);
+        doc.setLineWidth(0.2);
+        y += 1;
+        doc.line(M, y, M + CW, y);
+        y += 6;
+      }
+      h2("Intervenants");
+      if (!I.length) para("Aucun intervenant enregistré.", 10, MUTE);
+      else table({ head: [["Nom", "Métier", "Société", "Téléphone", "E-mail"]], body: I.map((x) => [x.nom || "", x.metier || "", x.societe || "", x.tel || "", x.email || ""]) });
+      h2("Réceptions et réserves");
+      for (const { l, r } of REC) {
+        ensure(14);
+        font("bold", 10.5, NAV);
+        txt(l, M, y);
+        y += 5;
+        para([r.date ? fmt(r.date) + " · " + (r.statut || "Prévue") : "Date non fixée", r.presents ? "Présents : " + r.presents : ""].filter(Boolean).join(" · "), 9.5, MUTE);
+        if (r.notes) para(r.notes, 9.5);
+        const R = r.reserves || [];
+        if (R.length) table({ head: [["N°", "Réserve", "État"]], body: R.map((x, i) => [String(i + 1), x.t, x.levee ? "Levée" : "À lever"]), columnStyles: { 0: { cellWidth: 10, halign: "center" }, 2: { cellWidth: 22 } }, didParseCell: (d) => {
+          if (d.section === "body" && d.column.index === 2 && d.cell.raw === "À lever") d.cell.styles.textColor = BAD;
+        } });
+        else {
+          para("Aucune réserve.", 9.5, MUTE);
+          y += 2;
+        }
+      }
+      const n = doc.getNumberOfPages();
+      for (let i = 1; i <= n; i++) {
+        doc.setPage(i);
+        doc.setDrawColor(...OR);
+        doc.setLineWidth(0.4);
+        doc.line(M, PH - 12, PW - M, PH - 12);
+        font("normal", 8, MUTE);
+        txt("ML Design & Construct · " + c.nom, M, PH - 7.5);
+        txt("Page " + i + " / " + n, PW - M, PH - 7.5, { align: "right" });
+      }
+      const name = "rapport-" + (norm(c.nom).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "chantier") + "-" + today() + ".pdf";
+      const file = new File([doc.output("blob")], name, { type: "application/pdf" });
+      setSt("");
+      if (S.pdfUrl) URL.revokeObjectURL(S.pdfUrl);
+      S.pdf = file;
+      S.pdfUrl = URL.createObjectURL(file);
+      S.edit = null;
+      const share = navigator.canShare && navigator.canShare({ files: [file] });
+      $("sheet").innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Rapport PDF</b><button class="lnk strong" data-a="close">OK</button></div><p class="foot" style="margin-top:0">Rapport prêt : '.concat(n, " page").concat(n > 1 ? "s" : "", '.</p><div class="grp">').concat(share ? '<button class="row" data-a="pdfShare"><div class="grow"><b>Partager ou enregistrer</b><small>E-mail, WhatsApp, Fichiers…</small></div><span class="chev">›</span></button>' : "", '<a class="row" href="').concat(S.pdfUrl, '" download="').concat(esc(name), '" target="_blank" rel="noopener"><div class="grow"><b>Ouvrir ou télécharger</b><small>').concat(esc(name), '</small></div><span class="chev">›</span></a></div></div>');
+      $("sheet").hidden = false;
+    } catch (e) {
+      console.error(e);
+      setSt("Le rapport PDF n’a pas pu être créé.", 5e3);
+    } finally {
+      S.busyPdf = false;
+    }
+  }
   document.addEventListener("input", (e) => {
     if (e.target.id === "q") {
       S.q = e.target.value;
@@ -532,8 +976,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const r = rec(f.dataset.k);
       r.reserves.push({ t: v, levee: false });
       save("receptions", r);
-      const ni = document.querySelector('form.addres[data-k="' + f.dataset.k + '"] input');
-      if (ni) ni.focus();
+      const n = document.querySelector('form.addres[data-k="' + f.dataset.k + '"] input');
+      if (n) n.focus();
       return;
     }
     if (f.id !== "sf" || !S.edit) return;
@@ -626,7 +1070,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     else if (a === "tab") {
       S.tab = id;
       render();
-    } else if (a === "newT") sheet("Nouvelle tâche", FT(), { cid: S.cid }, "taches");
+    } else if (a === "newT") sheet("Nouvelle tâche", FT(), { cid: S.cid, debut: today(), jours: "1" }, "taches");
     else if (a === "editT") sheet("Tâche", FT(), find("taches", id), "taches");
     else if (a === "tog") {
       const x = find("taches", id);
@@ -634,7 +1078,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     } else if (a === "done") {
       S.done = !S.done;
       render();
-    } else if (a === "newJ") sheet("Journal de chantier", FJ, { cid: S.cid, date: today(), cree: Date.now() }, "journal");
+    } else if (a === "newD") sheet("Nouveau devis", FD(), { cid: S.cid, statut: "Demandé", tva: "6", lot: LOTS[1] }, "devis");
+    else if (a === "editD") sheet("Devis", FD(), find("devis", id), "devis");
+    else if (a === "pdf") rapport(cur());
+    else if (a === "pdfShare" && S.pdf) navigator.share({ files: [S.pdf], title: S.pdf.name }).catch(() => {
+    });
+    else if (a === "newJ") sheet("Journal de chantier", FJ, { cid: S.cid, date: today(), cree: Date.now() }, "journal");
     else if (a === "editJ") sheet("Journal de chantier", FJ, find("journal", id), "journal");
     else if (a === "newI") sheet("Nouvel intervenant", FI, { cid: S.cid }, "intervenants");
     else if (a === "editI") sheet("Intervenant", FI, find("intervenants", id), "intervenants");
@@ -683,9 +1132,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const { col, obj } = S.edit;
       remove(col, obj.id);
       if (col === "chantiers") {
-        for (const k of ["taches", "journal", "intervenants", "receptions"]) D[k].filter((x) => x.cid === obj.id).forEach((x) => remove(k, x.id));
+        for (const k of ["taches", "journal", "intervenants", "receptions", "devis"]) D[k].filter((x) => x.cid === obj.id).forEach((x) => remove(k, x.id));
         S.view = "list";
       }
+      if (col === "devis") D.taches.filter((x) => x.lot === obj.id).forEach((x) => save("taches", __spreadProps(__spreadValues({}, x), { lot: "" })));
       if (col === "intervenants") D.taches.filter((x) => x.qui === obj.id).forEach((x) => save("taches", __spreadProps(__spreadValues({}, x), { qui: "" })));
       closeSheet(true);
       render();

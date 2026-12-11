@@ -187,16 +187,32 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   };
   const ds = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const isWE = (d) => d.getDay() === 0 || d.getDay() === 6;
+  const FER = {};
+  function feries(y) {
+    if (FER[y]) return FER[y];
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 19 * l) / 433), mo = Math.floor((h + l - 7 * m + 90) / 25), da = (h + l - 7 * m + 33 * mo + 19) % 32;
+    const p = new Date(y, mo - 1, da), j = (n) => {
+      const x = new Date(p);
+      x.setDate(x.getDate() + n);
+      return ds(x);
+    };
+    return FER[y] = /* @__PURE__ */ new Set([y + "-01-01", j(1), y + "-05-01", j(39), j(50), y + "-07-21", y + "-08-15", y + "-11-01", y + "-11-11", y + "-12-25"]);
+  }
+  const ferme = (d, cal) => d.getDay() === 0 || d.getDay() === 6 && !(cal && cal.samedi) || (!cal || cal.feries !== false) && feries(d.getFullYear()).has(ds(d));
+  const calT = (t) => {
+    const c = find("chantiers", t.cid);
+    return c && c.erp && c.erp.cal || null;
+  };
   const debutT = (t) => t.debut || t.ech || "";
   function finT(t) {
     if (!t.debut) return t.ech || "";
-    const n = Math.max(1, parseInt(t.jours, 10) || 1);
-    const d = pd(t.debut);
-    while (isWE(d)) d.setDate(d.getDate() + 1);
+    if (t.erpFin && t.debut === t.erpDebut && String(t.jours) === String(t.erpJours)) return t.erpFin;
+    const n = Math.max(1, parseInt(t.jours, 10) || 1), d = pd(t.debut), cal = calT(t);
+    while (ferme(d, cal)) d.setDate(d.getDate() + 1);
     let c = 1;
     while (c < n) {
       d.setDate(d.getDate() + 1);
-      if (!isWE(d)) c++;
+      if (!ferme(d, cal)) c++;
     }
     return ds(d);
   }
@@ -439,15 +455,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return '<div class="gr"><button class="gn txt" data-a="editT" data-id="'.concat(esc(x.id), '"><b class="').concat(x.fait ? "strike" : "", '">').concat(esc(x.titre), "</b><small>").concat(w ? esc(w.nom) : "&nbsp;", '</small></button><div class="gt" style="width:').concat(W, 'px">').concat(line, '<button class="gb').concat(x.fait ? " fait" : "").concat(late ? " retard" : "", '" data-a="editT" data-id="').concat(esc(x.id), '" style="left:').concat(L, "px;width:").concat(Wd - 2, 'px">').concat(x.debut ? (parseInt(x.jours, 10) || 1) + " j" : "", "</button></div></div>");
     }).join("");
     const fin = t.reduce((m, y) => y.d1 > m ? y.d1 : m, t[0].d1);
-    return '<div class="grp gres"><div><small>Début</small><b>'.concat(fmt(t[0].d0), "</b></div><div><small>Fin prévue</small><b>").concat(fmt(fin), "</b></div><div><small>Tâches planifiées</small><b>").concat(t.length, '</b></div></div>\n  <div class="grp gantt"><div class="gin" style="width:').concat(W + 140, 'px"><div class="gr gh"><div class="gn"></div><div class="gt" style="width:').concat(W, 'px">').concat(head, "</div></div>").concat(rows, '</div></div>\n  <p class="foot">Barres : bleu = à faire · or = fait · rouge = en retard. Les week-ends ne sont pas comptés dans les jours.').concat(sans ? " ".concat(sans, " tâche").concat(sans > 1 ? "s" : "", " sans date n’apparaî").concat(sans > 1 ? "ssent" : "t", " pas.") : "", "</p>");
+    return '<div class="grp gres"><div><small>Début</small><b>'.concat(fmt(t[0].d0), "</b></div><div><small>Fin prévue</small><b>").concat(fmt(fin), "</b></div><div><small>Tâches planifiées</small><b>").concat(t.length, '</b></div></div>\n  <div class="grp gantt"><div class="gin" style="width:').concat(W + 140, 'px"><div class="gr gh"><div class="gn"></div><div class="gt" style="width:').concat(W, 'px">').concat(head, "</div></div>").concat(rows, '</div></div>\n  <p class="foot">Barres : bleu = à faire · or = fait · rouge = en retard. Les week-ends et jours fériés ne sont pas comptés dans les jours.').concat(sans ? " ".concat(sans, " tâche").concat(sans > 1 ? "s" : "", " sans date n’apparaî").concat(sans > 1 ? "ssent" : "t", " pas.") : "", "</p>");
   }
   function vD(c) {
     const L = D.devis.filter((x) => x.cid === c.id).sort((a, b) => LOTS.indexOf(a.lot) - LOTS.indexOf(b.lot));
     const acc = L.filter((x) => x.statut === "Accepté"), ht = acc.reduce((s, x) => s + num(x.montant), 0), tc = acc.reduce((s, x) => s + ttc(x), 0);
     const att = L.filter((x) => x.statut === "Demandé" || x.statut === "Reçu").length, bud = num(c.budget);
     const res = '<div class="grp gres dres"><div><small>Accepté HTVA</small><b>'.concat(money(ht), "</b></div><div><small>Accepté TVAC</small><b>").concat(money(tc), "</b></div>").concat(bud ? "<div><small>Budget client</small><b>".concat(money(bud), "</b></div><div><small>").concat(bud - tc >= 0 ? "Marge restante" : "Dépassement", '</small><b class="').concat(bud - tc < 0 ? "late" : "", '">').concat(money(Math.abs(bud - tc)), "</b></div>") : "", "<div><small>En attente</small><b>").concat(att, " devis</b></div></div>");
-    if (!L.length) return res + empty("Ajoutez les devis reçus ou demandés, par lot. Les devis acceptés alimentent le budget et peuvent être liés aux tâches du planning.");
-    return res + '<div class="grp">'.concat(L.map((x) => {
+    const dv = c.erp && c.erp.devis;
+    const info = dv ? '<p class="foot" style="margin-top:-6px">Budget repris du devis '.concat(esc(dv.numero), " de l’ERP").concat(dv.statut !== "Accepté" ? ' — <b class="late">devis non accepté ('.concat(esc(dv.statut), ")</b>") : "", ".</p>") : "";
+    if (!L.length) return res + info + empty("Ajoutez les devis reçus ou demandés, par lot. Les devis acceptés alimentent le budget et peuvent être liés aux tâches du planning.");
+    return res + info + '<div class="grp">'.concat(L.map((x) => {
       const n = D.taches.filter((t) => t.lot === x.id).length;
       return '<button class="row" data-a="editD" data-id="'.concat(esc(x.id), '"><div class="grow"><b>').concat(esc(x.lot || "Lot"), "</b><small>").concat(esc(x.entreprise || "")).concat(x.ref ? " · " + esc(x.ref) : "").concat(n ? " · " + n + " tâche" + (n > 1 ? "s" : "") : "", '</small></div><div class="mt"><b>').concat(money(x.montant), "</b><small>HTVA · TVA ").concat(esc(x.tva == null || x.tva === "" ? "21" : x.tva), ' %</small></div><span class="pill d').concat(DST.indexOf(x.statut), '">').concat(esc(x.statut || ""), "</span></button>");
     }).join(""), "</div>");
@@ -473,7 +491,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return r ? __spreadProps(__spreadValues({}, r), { reserves: (r.reserves || []).map((x) => __spreadValues({}, x)) }) : { id: S.cid + "-" + k, cid: S.cid, k, reserves: [] };
   }
   function field(f, v) {
-    if (f.t === "select") return '<label class="f"><span>'.concat(f.l, '</span><select name="').concat(f.k, '">').concat(f.o.map(([a, b]) => '<option value="'.concat(esc(a), '"').concat(a === (v != null ? v : "") ? " selected" : "", ">").concat(esc(b), "</option>")).join(""), "</select></label>");
+    if (f.t === "select") return '<label class="f"><span>'.concat(f.l, '</span><select name="').concat(f.k, '">').concat((v && !f.o.some((x) => x[0] === v) ? [[v, v], ...f.o] : f.o).map(([a, b]) => '<option value="'.concat(esc(a), '"').concat(a === (v != null ? v : "") ? " selected" : "", ">").concat(esc(b), "</option>")).join(""), "</select></label>");
     if (f.t === "area") return '<label class="f"><span>'.concat(f.l, '</span><textarea name="').concat(f.k, '" rows="4">').concat(esc(v), "</textarea></label>");
     if (f.t === "photos") return '<div class="f"><span class="lab">Photos</span><div class="ph" id="pv"></div><label class="btn up">Prendre ou ajouter des photos<input id="pf" type="file" accept="image/*" multiple hidden></label><small id="pst" class="mute"></small></div>';
     if (f.t === "money") return '<label class="f"><span>'.concat(f.l, '</span><input name="').concat(f.k, '" type="text" inputmode="decimal" value="').concat(esc(v), '" autocomplete="off" placeholder="0,00"></label>');
@@ -509,7 +527,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const nPh = D.journal.reduce((n, j) => n + (j.photos || []).length, 0);
     S.edit = null;
     const el = $("sheet");
-    el.innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Réglages</b><button class="lnk strong" data-a="close">OK</button></div>\n  <h2 class="h">Sauvegarde</h2><div class="grp"><button class="row" data-a="exp"><div class="grow"><b>Exporter une sauvegarde</b><small>Un fichier avec tous les chantiers et les photos, à garder dans Fichiers, iCloud ou à vous envoyer par e-mail.</small></div><span class="chev">›</span></button><label class="row"><div class="grow"><b>Restaurer une sauvegarde</b><small>Remplace les données de ce téléphone par celles du fichier.</small></div><span class="chev">›</span><input id="imp" type="file" accept=".json,application/json" hidden></label></div><div id="impc"></div>\n  <h2 class="h">Sur ce téléphone</h2><div class="grp"><div class="row"><div class="grow"><small>'.concat(D.chantiers.length, " chantier").concat(D.chantiers.length > 1 ? "s" : "", ", ").concat(nPh, " photo").concat(nPh > 1 ? "s" : "", '. Les données restent uniquement sur cet appareil : faites une sauvegarde régulièrement.</small></div></div></div>\n  <p class="foot" style="margin-top:0"><small id="lastb">').concat(lastB() ? "Dernière sauvegarde : le " + esc(dateB(lastB())) + "." : "Aucune sauvegarde faite sur ce téléphone.", "</small><br>Suivi de chantier · version 3.2</p></div>");
+    el.innerHTML = '<div class="scrim" data-a="close"></div><div class="pane"><div class="sh"><span style="width:60px"></span><b>Réglages</b><button class="lnk strong" data-a="close">OK</button></div>\n  <h2 class="h">Sauvegarde</h2><div class="grp"><button class="row" data-a="exp"><div class="grow"><b>Exporter une sauvegarde</b><small>Un fichier avec tous les chantiers et les photos, à garder dans Fichiers, iCloud ou à vous envoyer par e-mail.</small></div><span class="chev">›</span></button><label class="row"><div class="grow"><b>Restaurer une sauvegarde</b><small>Remplace les données de ce téléphone par celles du fichier.</small></div><span class="chev">›</span><input id="imp" type="file" accept=".json,application/json" hidden></label></div><div id="impc"></div>\n  <h2 class="h">ERP du bureau</h2><div class="grp"><label class="row"><div class="grow"><b>Recevoir un chantier de l’ERP</b><small>Le fichier « chantier-… .json » créé par l’ERP sur le PC. Le journal, les photos, les réceptions et les tâches cochées sont conservés.</small></div><span class="chev">›</span><input id="impErp" type="file" accept=".json,application/json" hidden></label></div><div id="erpc"></div>\n  <h2 class="h">Sur ce téléphone</h2><div class="grp"><div class="row"><div class="grow"><small>'.concat(D.chantiers.length, " chantier").concat(D.chantiers.length > 1 ? "s" : "", ", ").concat(nPh, " photo").concat(nPh > 1 ? "s" : "", '. Les données restent uniquement sur cet appareil : faites une sauvegarde régulièrement.</small></div></div></div>\n  <p class="foot" style="margin-top:0"><small id="lastb">').concat(lastB() ? "Dernière sauvegarde : le " + esc(dateB(lastB())) + "." : "Aucune sauvegarde faite sur ce téléphone.", "</small><br>Suivi de chantier · version 3.3</p></div>");
     el.hidden = false;
   }
   function save(col, o) {
@@ -608,6 +626,64 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       setSt("Sauvegarde restaurée.", 3e3);
     } catch (e) {
       setSt("Ce fichier n’est pas une sauvegarde valide.", 4e3);
+    }
+  }
+  async function recevoirERP(o) {
+    try {
+      setSt("Réception du chantier…");
+      const now = Date.now(), cid = o.chantier.id, old = find("chantiers", cid), ops = [];
+      const ch = __spreadProps(__spreadValues(__spreadValues({}, old || {}), o.chantier), { erp: { code: (o.erp || {}).code || "", devis: (o.erp || {}).devis || null, cal: (o.erp || {}).cal || null, recu: o.genere || "" } });
+      if (old) {
+        ch.statut = old.statut;
+        if (old.notes) ch.notes = old.notes;
+      }
+      ops.push(["chantiers", ch]);
+      for (const n of o.intervenants || []) {
+        const e = find("intervenants", n.id);
+        ops.push(["intervenants", e ? __spreadProps(__spreadValues({}, e), { nom: n.nom || e.nom, societe: n.societe || e.societe, metier: e.metier || n.metier || "" }) : __spreadValues({}, n)]);
+      }
+      for (const n of o.devis || []) {
+        const e = find("devis", n.id);
+        ops.push(["devis", e ? __spreadValues(__spreadValues({}, e), n) : __spreadValues({}, n)]);
+      }
+      for (const n of o.taches || []) {
+        const e = find("taches", n.id);
+        ops.push(["taches", e ? __spreadProps(__spreadValues(__spreadValues({}, e), n), { fait: !!e.fait }) : __spreadProps(__spreadValues({}, n), { fait: false })]);
+      }
+      const garde = (col, list) => {
+        const ids = new Set((list || []).map((x) => x.id));
+        return D[col].filter((x) => x.cid === cid && String(x.id).indexOf("erp-") === 0 && !ids.has(x.id));
+      };
+      const rmD = garde("devis", o.devis), rmT = garde("taches", o.taches);
+      for (const [col, x] of ops) {
+        x.maj = now;
+        const i = D[col].findIndex((y) => y.id === x.id);
+        if (i < 0) D[col].push(x);
+        else D[col][i] = x;
+        await put(col, x);
+      }
+      for (const x of rmD) {
+        remove("devis", x.id);
+        for (const t of D.taches.filter((t2) => t2.lot === x.id)) {
+          t.lot = "";
+          t.maj = now;
+          await put("taches", t);
+        }
+      }
+      for (const x of rmT) remove("taches", x.id);
+      closeSheet(true);
+      S.view = "detail";
+      S.cid = cid;
+      S.tab = "planning";
+      S.done = false;
+      shown = "";
+      render();
+      scrollTo(0, 0);
+      const nT = (o.taches || []).length, nD = (o.devis || []).length;
+      setSt("".concat(old ? "Chantier mis à jour" : "Chantier ajouté", " : ").concat(nT, " tâche").concat(nT > 1 ? "s" : "", ", ").concat(nD, " devis."), 5e3);
+    } catch (e) {
+      console.error(e);
+      setSt("La réception du chantier a échoué.", 5e3);
     }
   }
   const loadJS = (src) => new Promise((res, rej) => {
@@ -1031,6 +1107,24 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       $("impc").innerHTML = '<div class="grp"><div class="row"><div class="grow"><small>Restaurer « '.concat(esc(file.name), ' » ? Toutes les données actuelles de ce téléphone seront remplacées.</small></div></div><button class="row" data-a="doImp" style="color:var(--bad);justify-content:center">Remplacer mes données</button></div>');
       return;
     }
+    if (e.target.id === "impErp") {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      let o = null;
+      try {
+        o = JSON.parse(await file.text());
+      } catch (err) {
+      }
+      if (!o || o.type !== "erp-chantier" || !o.chantier || !o.chantier.id) {
+        $("erpc").innerHTML = '<p class="foot" style="color:var(--bad)">Ce fichier ne vient pas de l’ERP (« Envoyer vers l’appli chantier »).</p>';
+        return;
+      }
+      S.erp = o;
+      const c = o.chantier, dv = (o.erp || {}).devis, ex = find("chantiers", c.id), nT = (o.taches || []).length, nD = (o.devis || []).length;
+      $("erpc").innerHTML = '<div class="grp"><div class="row"><div class="grow"><b>'.concat(esc(c.nom), "</b><small>").concat(esc((o.erp || {}).code || "")).concat(c.client ? " · " + esc(c.client) : "", "</small><small>").concat(nT, " tâche").concat(nT > 1 ? "s" : "", " planifiée").concat(nT > 1 ? "s" : "", " · ").concat(nD, " devis externe").concat(nD > 1 ? "s" : "").concat(c.budget ? " · budget " + esc(money(c.budget)) : "", "</small>").concat(dv && dv.statut !== "Accepté" ? '<small class="late">Budget repris du devis '.concat(esc(dv.numero), ", non accepté (").concat(esc(dv.statut), ").</small>") : "", "<small>").concat(ex ? "Ce chantier existe déjà ici : il sera mis à jour. Journal, photos, réceptions et tâches cochées sont conservés." : "Nouveau chantier sur ce téléphone.", '</small></div></div><button class="row" data-a="doErp" style="justify-content:center;color:var(--acc);font-weight:600">').concat(ex ? "Mettre à jour le chantier" : "Ajouter le chantier", "</button></div>");
+      return;
+    }
     if (e.target.id !== "pf") return;
     const fs = [...e.target.files];
     e.target.value = "";
@@ -1120,6 +1214,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     else if (a === "set") settings();
     else if (a === "exp") exporter();
     else if (a === "doImp" && S.imp) importer(S.imp);
+    else if (a === "doErp" && S.erp) recevoirERP(S.erp);
     else if (a === "tipOff") {
       ls.set("tipOff", "1");
       render();

@@ -1,4 +1,4 @@
-const V = 'chantier-v3-2';
+const V = 'chantier-v3-3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
 
 self.addEventListener('install', e => {
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
+// RÃ©seau d'abord (pour recevoir les mises Ã  jour), cache si pas de rÃ©seau.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(

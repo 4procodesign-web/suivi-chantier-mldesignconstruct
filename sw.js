@@ -1,24 +1,36 @@
-const V = 'chantier-v4-0';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
+/* ML Plans — fonctionnement hors ligne (une fois installée sur le téléphone).
+   Stratégie : réseau d'abord (pour avoir la dernière version), sinon la copie gardée.
+   Changer VERSION à chaque mise en ligne. */
+const VERSION = 'mlplans-1.0';
+const FICHIERS = [
+  './', './index.html', './manifest.webmanifest', './css/style.css',
+  './js/outils.js', './js/modele.js', './js/dessin.js', './js/plan2d.js', './js/dxf.js',
+  './js/dictee.js', './js/croquis.js', './lib/three-ml.js', './js/maquette.js', './js/vue3d.js',
+  './js/export3d.js', './js/app.js',
+  './icones/icon-192.png', './icones/icon-512.png', './icones/apple-touch-icon.png', './icones/favicon.png'
+];
 
-// À l'installation : copie hors ligne en contournant le cache du navigateur (GitHub Pages le garde 10 min).
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))));
-  self.skipWaiting();
+self.addEventListener('install', ev => {
+  ev.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))));
-  self.clients.claim();
+self.addEventListener('activate', ev => {
+  ev.waitUntil(caches.keys()
+    .then(cles => Promise.all(cles.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
-// Réseau d'abord, toujours revalidé auprès de GitHub (« no-cache ») pour recevoir aussitôt les mises à jour ;
-// copie hors ligne si pas de réseau.
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request, { cache: 'no-cache' })
-      .then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); } return r; })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+self.addEventListener('fetch', ev => {
+  const req = ev.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  ev.respondWith(
+    fetch(req, { cache: 'no-cache' })
+      .then(rep => {
+        if (rep.ok) { const copie = rep.clone(); caches.open(VERSION).then(c => c.put(req, copie)); }
+        return rep;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
   );
 });

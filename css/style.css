@@ -5,8 +5,8 @@
   --encre: #1d1d1b;
   --doux: #6b6860;
   --ligne: #dcd8d0;
-  --accent: #8a6a3b;
-  --accent-fonce: #6f5430;
+  --accent: #6b4a80;
+  --accent-fonce: #4a325c;
   --alerte: #b0413e;
 }
 
@@ -67,7 +67,7 @@ th { text-align: left; font-weight: 600; font-size: 12px; color: var(--doux); pa
 th small { font-weight: 400; }
 td { padding: 3px; vertical-align: middle; }
 tbody tr { border-top: 1px solid var(--ligne); }
-tbody tr.choisi { background: #f6efe3; }
+tbody tr.choisi { background: #f1ebf5; }
 td.surf { white-space: nowrap; text-align: right; color: var(--doux); font-variant-numeric: tabular-nums; }
 #corpsPieces td:nth-child(1) { min-width: 110px; }
 #corpsPieces td:nth-child(2), #corpsPieces td:nth-child(3), #corpsPieces td:nth-child(6) { width: 64px; }
@@ -120,7 +120,7 @@ button.principal:disabled:hover { background: var(--accent); border-color: var(-
 .exemples p { margin: 6px 0; font-size: 12px; }
 #plan.apercu { outline: 3px dashed var(--accent); outline-offset: -3px; }
 .bandeau-apercu {
-  display: none; padding: 4px 12px; background: #f6efe3; color: var(--accent-fonce); font-size: 13px;
+  display: none; padding: 4px 12px; background: #f1ebf5; color: var(--accent-fonce); font-size: 13px;
 }
 .bandeau-apercu.visible { display: block; }
 
@@ -146,7 +146,7 @@ button.principal:disabled:hover { background: var(--accent); border-color: var(-
 .outils-vue { flex-wrap: wrap; }
 #plan .murplein { fill: #4a4844; }
 #plan .sol { fill: #faf8f4; cursor: pointer; }
-#plan .sol.choisi { fill: #f1e6d2; }
+#plan .sol.choisi { fill: #ebe0f2; }
 #plan text { font-family: "Segoe UI", Arial, sans-serif; pointer-events: none; }
 
 /* --- message temporaire --- */

@@ -1,7 +1,7 @@
 /* ML Plans — fonctionnement hors ligne (une fois installée sur le téléphone).
    Stratégie : réseau d'abord (pour avoir la dernière version), sinon la copie gardée.
    Changer VERSION à chaque mise en ligne. */
-const VERSION = 'mlplans-1.0';
+const VERSION = 'mlplans-1.1';
 const FICHIERS = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/outils.js', './js/modele.js', './js/dessin.js', './js/plan2d.js', './js/dxf.js',

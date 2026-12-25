@@ -1,7 +1,9 @@
 // Six scènes dessinées au trait. Chaque appel ajoute un élément dans l'ordre où la main le trace.
 const svg=document.getElementById('s'),rc=rough.svg(svg);
 const N='#1d1d1f',B='#4a6785',BC='#dbe4ed',RO='#c0392b',VE='#2e8b57';
-let seed=1,G=svg;
+// Coordonnées affichées en scène 6 : laisser vide ce qui ne doit pas apparaître
+const CONTACT={tel:'',mail:'',web:''};
+let seed=1,G=svg,sansMain=false;
 const o=(x={})=>({stroke:N,strokeWidth:5,roughness:1.1,bowing:1,seed:seed++,disableMultiStroke:true,fillStyle:'solid',...x});
 const add=n=>(G.appendChild(n),n);
 const L=(a,b,c,d,x)=>add(rc.line(a,b,c,d,o(x)));
@@ -27,7 +29,7 @@ const ouvrier=(x,y,k,dir=1,prop)=>at(x,y,k,()=>{
 });
 const fen=(x,y,w,h,x2)=>{R(x,y,w,h,{fill:'#fff',...x2});L(x+w/2,y,x+w/2,y+h,{strokeWidth:3});L(x,y+h/2,x+w,y+h/2,{strokeWidth:3})};
 // Main tenant un feutre, pointe en (0,0)
-const main=(x,y,k=1)=>at(x,y,k,()=>{
+const main=(x,y,k=1)=>sansMain||at(x,y,k,()=>{
   const S={roughness:.25,strokeWidth:4.5,bowing:.3};
   P('M150 200 C190 160 262 168 300 214 L470 392 L356 500 L214 356 C160 330 132 262 150 200 Z',{...S,fill:'#fff'});
   Y([[338,518],[490,374],[560,446],[408,590]],{...S,fill:BC,stroke:B});
@@ -105,12 +107,12 @@ const scenes=[
   logo(610,110,700);
   T(960,460,'ML Design & Construct',110);
   T(960,560,'Votre rénovation, coordonnée.',72,B);
+  if(!CONTACT.tel&&!CONTACT.mail&&!CONTACT.web){T(960,760,'Contactez-nous',120);P('M690 800 C820 786 1050 812 1230 794',{stroke:B,strokeWidth:9});return main(1234,798,.62)}
   const ic=510;
-  P(`M${ic-26} 650 c-8 44 30 84 74 78 l6 -24 l-26 -14 l-13 11 c-13 -5 -23 -15 -27 -28 l12 -12 l-12 -26 Z`,{fill:BC,stroke:B,strokeWidth:4});
-  R(ic-32,775,72,50,{fill:BC,stroke:B,strokeWidth:4});P(`M${ic-32} 775 l36 30 l36 -30`,{stroke:B,strokeWidth:4});
-  C(ic+4,900,66,{fill:BC,stroke:B,strokeWidth:4});P(`M${ic-29} 900 h66 M${ic+4} 867 c-22 18 -22 48 0 66 c22 -18 22 -48 0 -66`,{stroke:B,strokeWidth:3});
-  T(600,712,'[ téléphone ]',72,N,'start');T(600,824,'[ e-mail ]',72,N,'start');T(600,922,'[ site ou page Facebook ]',72,N,'start');
-  main(1230,915,.62);
+  if(CONTACT.tel){P(`M${ic-26} 650 c-8 44 30 84 74 78 l6 -24 l-26 -14 l-13 11 c-13 -5 -23 -15 -27 -28 l12 -12 l-12 -26 Z`,{fill:BC,stroke:B,strokeWidth:4});}
+  if(CONTACT.mail){R(ic-32,775,72,50,{fill:BC,stroke:B,strokeWidth:4});P(`M${ic-32} 775 l36 30 l36 -30`,{stroke:B,strokeWidth:4});}
+  if(CONTACT.web){C(ic+4,900,66,{fill:BC,stroke:B,strokeWidth:4});P(`M${ic-29} 900 h66 M${ic+4} 867 c-22 18 -22 48 0 66 c22 -18 22 -48 0 -66`,{stroke:B,strokeWidth:3});}
+  if(CONTACT.tel)T(600,712,CONTACT.tel,72,N,'start');if(CONTACT.mail)T(600,824,CONTACT.mail,72,N,'start');if(CONTACT.web)T(600,922,CONTACT.web,72,N,'start');
 }];
 window.draw=i=>{svg.innerHTML='';G=svg;seed=1+i*1000;scenes[i]()};
 draw(+(location.hash.slice(1)||1)-1);

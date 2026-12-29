@@ -1,0 +1,16 @@
+{
+  "name": "ERP ML Design & Construct",
+  "short_name": "ERP ML",
+  "description": "Un dossier par chantier, partagé entre tous les outils.",
+  "lang": "fr-BE",
+  "id": "/suivi-chantier-mldesignconstruct/erp/",
+  "start_url": "/suivi-chantier-mldesignconstruct/erp/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2ea",
+  "theme_color": "#1d2a3d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

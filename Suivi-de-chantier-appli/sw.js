@@ -1,4 +1,4 @@
-const V = 'chantier-v4-0';
+const V = 'chantier-v4-1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './logo.png', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
 
 // À l'installation : copie hors ligne en contournant le cache du navigateur (GitHub Pages le garde 10 min).
@@ -8,7 +8,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('chantier-') && x !== V).map(x => caches.delete(x)))));
   self.clients.claim();
 });
 
